@@ -1,6 +1,7 @@
 'use strict';
 const audio = new Audio();
 const cache = new Map();   // file name -> Promise of a temporary in-memory URL
+const COPIES = 7;            // how many times the row of albums repeats
 const blobs = new Map();   // that URL -> the decrypted data behind it
 let library, albumIndex = 0, queue = null, current = -1, lines = [], activeLine = -1, token = 0;
 // A tiny silent clip, played on the first tap so phones allow playback after decrypting.
@@ -41,12 +42,13 @@ function setImage(img, album) {
 function start() {
   document.title = library.title || 'My Music';
   if (!library.albums.length) { $('albumTitle').textContent = 'No albums available right now'; return; }
-  $('flow').append(...library.albums.map((album, i) => {
-    const b = document.createElement('button'), img = document.createElement('img');
+  // The albums repeat on both sides, so swiping never reaches an end.
+  const count = library.albums.length, copies = count > 1 ? COPIES : 1;
+  for (let c = 0; c < copies; c++) $('flow').append(...library.albums.map((album) => {
+    const b = document.createElement('button'), img = document.createElement('img'), card = document.createElement('span');
     b.ariaLabel = album.title;
     img.alt = '';
     setImage(img, album);
-    const card = document.createElement('span');
     card.append(img);
     if (album.tag) {
       const tag = document.createElement('em');
@@ -55,11 +57,36 @@ function start() {
       b.ariaLabel += `, ${album.tag}`;
     }
     b.append(card);
+    if (c !== (copies - 1) / 2) { b.tabIndex = -1; b.ariaHidden = 'true'; }
     b.onclick = () => b.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     return b;
   }));
   showAlbum(0);
+  centre($('flow').children[(copies - 1) / 2 * count]);
+}
+
+function centre(item) {
+  const flow = $('flow');
+  flow.scrollLeft = item.offsetLeft + item.offsetWidth / 2 - flow.clientWidth / 2;
   tilt();
+}
+
+const middleItem = () => {
+  const flow = $('flow'), middle = flow.scrollLeft + flow.clientWidth / 2;
+  const distance = (b) => Math.abs(b.offsetLeft + b.offsetWidth / 2 - middle);
+  return [...flow.children].reduce((best, b) => (distance(b) < distance(best) ? b : best));
+};
+
+// Once a swipe has come to rest, hop back to the same album in the middle copy (it looks identical).
+let settle = 0, touching = false;
+function recentre() {
+  clearTimeout(settle);
+  settle = setTimeout(() => {
+    const items = [...$('flow').children], count = library.albums.length;
+    if (touching || items.length <= count) return;
+    const at = items.indexOf(middleItem()), home = (COPIES - 1) / 2 * count + at % count;
+    if (at !== home) centre(items[home]);
+  }, 140);
 }
 
 // Cover flow: the centred cover is flat, its neighbours turn away and fade.
@@ -76,10 +103,13 @@ function tilt() {
     b.style.zIndex = 10 - Math.round(Math.abs(d));
     if (Math.abs(d) < best) { best = Math.abs(d); nearest = i; }
   });
+  nearest %= library.albums.length;
   if (nearest !== albumIndex) showAlbum(nearest);
 }
-$('flow').addEventListener('scroll', () => requestAnimationFrame(tilt), { passive: true });
-addEventListener('resize', tilt);
+$('flow').addEventListener('scroll', () => { requestAnimationFrame(tilt); recentre(); }, { passive: true });
+$('flow').addEventListener('touchstart', () => { touching = true; }, { passive: true });
+for (const type of ['touchend', 'touchcancel']) $('flow').addEventListener(type, () => { touching = false; recentre(); }, { passive: true });
+addEventListener('resize', () => { if ($('flow').children.length) centre(middleItem()); });
 
 function showAlbum(i) {
   albumIndex = i;
@@ -123,7 +153,6 @@ function showSong() {
   $('lyrics').replaceChildren(...parsed.lines.map((l) => {
     const p = document.createElement('p');
     p.textContent = l.line;
-    if (parsed.synced) p.onclick = () => { audio.currentTime = l.time; };
     return p;
   }));
   $('lyrics').classList.toggle('synced', parsed.synced);

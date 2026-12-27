@@ -2,8 +2,8 @@
 // Equalizer behind the cover art. The levels are worked out from a copy of the song,
 // so playback itself is left alone and keeps going with the screen locked.
 const Visual = (() => {
-  const BARS = 28, FPS = 20, RATE = 11025, SIZE = 512;
-  const canvas = $('eq'), draw = canvas.getContext('2d'), shown = new Float32Array(BARS);
+  const BARS = 28, LINES = 60, THICK = 3, FPS = 20, RATE = 11025, SIZE = 512;
+  const canvas = $('eq'), draw = canvas.getContext('2d'), shown = new Float32Array(LINES);
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   let levels = null, colors = ['#f26a21', '#b9301a'], job = 0, frame = 0;
 
@@ -64,17 +64,26 @@ const Visual = (() => {
     draw.clearRect(0, 0, w, h);
     draw.fillStyle = fill;
     let moving = playing;
-    const step = w / BARS, bar = step * 0.55;
-    for (let i = 0; i < BARS; i++) {
-      const target = !playing ? 0.04 : now ? now[i] : 0.12 + 0.08 * Math.sin(performance.now() / 400 + i / 2);
+    const bar = THICK * ratio, gap = (w - LINES * bar) / (LINES - 1);
+    for (let i = 0; i < LINES; i++) {
+      // More lines than measured bands: blend the two nearest ones.
+      const at = i / (LINES - 1) * (BARS - 1), low = Math.floor(at), high = Math.min(BARS - 1, low + 1);
+      const target = !playing ? 0.04 : now ? now[low] + (now[high] - now[low]) * (at - low) : 0.12 + 0.08 * Math.sin(performance.now() / 400 + i / 4);
       shown[i] += (target - shown[i]) * (target > shown[i] ? 0.45 : 0.12);
       if (Math.abs(target - shown[i]) > 0.01) moving = true;
-      const tall = Math.max(bar, shown[i] * h * 0.92);
+      const tall = Math.max(bar, shown[i] * h), x = i * (bar + gap);
       draw.beginPath();
-      if (draw.roundRect) draw.roundRect(i * step + (step - bar) / 2, (h - tall) / 2, bar, tall, bar / 2);
-      else draw.rect(i * step + (step - bar) / 2, (h - tall) / 2, bar, tall);
+      if (draw.roundRect) draw.roundRect(x, (h - tall) / 2, bar, tall, bar / 2);
+      else draw.rect(x, (h - tall) / 2, bar, tall);
       draw.fill();
     }
+    // Fade the lines out towards their top and bottom.
+    const fade = draw.createLinearGradient(0, 0, 0, h);
+    [[0, 0], [0.35, 1], [0.65, 1], [1, 0]].forEach(([stop, alpha]) => fade.addColorStop(stop, `rgba(0,0,0,${alpha})`));
+    draw.globalCompositeOperation = 'destination-in';
+    draw.fillStyle = fade;
+    draw.fillRect(0, 0, w, h);
+    draw.globalCompositeOperation = 'source-over';
     if (moving && $('now').classList.contains('open')) run();
   }
   const run = () => { if (!frame) frame = requestAnimationFrame(tick); };
