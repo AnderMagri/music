@@ -1,7 +1,7 @@
 # My private music player
 
-* Friends: `https://YOUR-USER.github.io/REPO/`
-* You: `https://YOUR-USER.github.io/REPO/manage.html`
+* Friends: `https://andermagri.github.io/music/`
+* You: `https://andermagri.github.io/music/manage.html`
 
 ## One-time setup
 
