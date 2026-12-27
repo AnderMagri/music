@@ -109,7 +109,7 @@ function tilt() {
 $('flow').addEventListener('scroll', () => { requestAnimationFrame(tilt); recentre(); }, { passive: true });
 $('flow').addEventListener('touchstart', () => { touching = true; }, { passive: true });
 for (const type of ['touchend', 'touchcancel']) $('flow').addEventListener(type, () => { touching = false; recentre(); }, { passive: true });
-addEventListener('resize', () => { if ($('flow').children.length) centre(middleItem()); });
+addEventListener('resize', () => { if ($('flow').children.length) centre(middleItem()); if (queue) drawLyrics(); });
 
 function showAlbum(i) {
   albumIndex = i;
@@ -156,18 +156,41 @@ function showSong() {
 
 // Timed lyrics show three lines: the one before, the one being sung, the one after.
 // Lyrics without timing are a small list to scroll by hand.
-function drawLyrics() {
+function drawLyrics(roll) {
   const box = $('lyrics'), timed = lines.length > 0;
-  const shown = timed ? [-1, 0, 1].map((d) => (activeLine + d >= 0 ? lines[activeLine + d] : null)) : plain;
+  // Five lines where the space under the cover is tall enough, three where it is not.
+  const roomy = timed && box.clientHeight >= 220, around = roomy ? [-2, -1, 0, 1, 2] : [-1, 0, 1];
+  const shown = timed ? around.map((d) => lines[activeLine + d] || null) : plain;
+  // Where each line stood before the redraw, so the new ones can roll up from there.
+  const still = !roll || !box.offsetParent || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const before = still ? [] : [...box.querySelectorAll('p:not(.leaving)')].map((p) => ({ p, top: p.offsetTop, height: p.offsetHeight, opacity: getComputedStyle(p).opacity }));
   box.classList.toggle('synced', timed);
+  box.classList.toggle('roomy', roomy);
   box.replaceChildren(...shown.map((l, n) => {
     const p = document.createElement('p'), span = document.createElement('span');
     span.textContent = l ? l.line : '';
-    if (timed && n === 1) p.className = 'active';
+    if (timed) p.className = around[n] === 0 ? 'active' : Math.abs(around[n]) === 2 ? 'far' : '';
     p.append(span);
     return p;
   }));
   box.scrollTop = 0;
+  if (before.length === around.length) rollUp(box, before);
+}
+
+// Each line slides up one place as it changes strength; the top one fades out, a new one fades in.
+function rollUp(box, before) {
+  const timing = { duration: 340, easing: 'cubic-bezier(.3,.7,.3,1)' };
+  const rows = [...box.children], step = before[1].top - before[0].top;
+  rows.forEach((p, i) => {
+    const old = before[i + 1];
+    const shift = old ? old.top + old.height / 2 - (p.offsetTop + p.offsetHeight / 2) : step;
+    p.animate([{ transform: `translateY(${shift}px)`, opacity: old ? old.opacity : 0 }, { transform: 'none', opacity: getComputedStyle(p).opacity }], timing);
+  });
+  const gone = before[0].p;
+  gone.classList.add('leaving');
+  gone.style.top = `${before[0].top}px`;
+  box.append(gone);
+  gone.animate([{ opacity: before[0].opacity }, { transform: `translateY(${-step}px)`, opacity: 0 }], { ...timing, fill: 'forwards' }).onfinish = () => gone.remove();
 }
 
 // The player is a history entry, so a phone's Back button closes it.
@@ -256,8 +279,9 @@ audio.ontimeupdate = () => {
   let i = -1;
   while (i + 1 < lines.length && lines[i + 1].time <= audio.currentTime + 0.15) i++;
   if (i === activeLine) return;
+  const next = i === activeLine + 1;
   activeLine = i;
-  drawLyrics();
+  drawLyrics(next);
 };
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 document.addEventListener('dragstart', (e) => e.preventDefault());
