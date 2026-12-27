@@ -31,7 +31,7 @@ const Visual = (() => {
     } catch { /* the bars just stay calm */ }
   }
 
-  // Five of the brightest hues in the artwork, never white or grey, in colour-wheel order.
+  // Five harmonious colours from the brightest hues in the artwork, never white or grey.
   function paint(img) {
     const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
     c.width = c.height = 64;
@@ -45,25 +45,24 @@ const Visual = (() => {
       const bin = bins[Math.floor(hue / 10)], w = Math.pow(max / 255, 3) * (d / max);   // brighter counts for much more
       bin.n++; bin.w += w; bin.r += r * w; bin.g += g * w; bin.b += b * w;
     }
-    const picked = bins.filter((bin) => bin.n >= 4)
-      // mostly how bright the hue is, a little how much of it there is
-      .sort((p, q) => q.w / q.n * Math.pow(q.n, 0.25) - p.w / p.n * Math.pow(p.n, 0.25))
-      .slice(0, 5).sort((p, q) => p.i - q.i);
-    // Start the gradient after the widest jump on the colour wheel, so neighbours stay close.
-    let start = 0, widest = -1;
-    picked.forEach((bin, k) => {
-      const jump = (bin.i - picked[(k + picked.length - 1) % picked.length].i + 36) % 36;
-      if (jump > widest) { widest = jump; start = k; }
-    });
-    const found = [...picked.slice(start), ...picked.slice(0, start)].map((bin) => {
-      const rgb = [bin.r, bin.g, bin.b].map((v) => v / bin.w), lift = 255 / Math.max(...rgb);
-      return rgb.map((v) => v * lift);
-    });
-    if (!found.length) found.push([200, 200, 200], [130, 130, 130]);
-    // A cover with fewer than five hues gets deeper shades of the ones it has, in between.
-    for (let k = 0; found.length < 5; k = (k + 2) % found.length) {
-      const next = found[Math.min(k + 1, found.length - 1)];
-      found.splice(k + 1, 0, found[k].map((v, j) => (v + next[j]) / 2 * 0.65));
+    // Harmony rule: one colour family. The leading hue sets the key, and only hues within
+    // 30° of it may join (analogous colours), all at the same strength and brightness.
+    const score = (bin) => bin.w / bin.n * Math.pow(bin.n, 0.25);   // mostly brightness, a little amount
+    const usable = bins.filter((bin) => bin.n >= 4);
+    let found = [[200, 200, 200], [180, 180, 180], [160, 160, 160], [145, 145, 145], [130, 130, 130]];
+    if (usable.length) {
+      const key = usable.reduce((p, q) => (score(q) > score(p) ? q : p));
+      const family = usable.map((bin) => ({ bin, off: (bin.i - key.i + 54) % 36 - 18 })).filter((f) => Math.abs(f.off) <= 3);
+      let low = Math.min(...family.map((f) => f.off)) * 10, high = Math.max(...family.map((f) => f.off)) * 10;
+      const room = Math.max(0, 30 - (high - low)) / 2;   // a narrow family still needs to read as a gradient
+      low -= room; high += room;
+      let sat = 0, weight = 0;
+      for (const { bin } of family) { sat += (1 - Math.min(bin.r, bin.g, bin.b) / Math.max(bin.r, bin.g, bin.b)) * bin.w; weight += bin.w; }
+      sat = Math.min(0.75, Math.max(0.45, sat / weight));
+      found = [0, 1, 2, 3, 4].map((k) => {
+        const hue = (key.i * 10 + 5 + low + (high - low) * k / 4 + 360) % 360;
+        return [5, 3, 1].map((n) => { const t = (n + hue / 60) % 6; return 255 * (1 - sat * Math.max(0, Math.min(t, 4 - t, 1))); });
+      });
     }
     colors = found.map((rgb) => `rgb(${rgb.map(Math.round).join()})`);
   }
