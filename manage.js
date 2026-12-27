@@ -108,6 +108,16 @@ $('importFile').onchange = async (e) => {
   e.target.value = '';
 };
 
+// Covers are reduced to 1000 px so they load quickly on phones.
+async function shrinkImage(file) {
+  const img = await createImageBitmap(file);
+  const scale = Math.min(1, 1000 / Math.max(img.width, img.height));
+  const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * scale), height: Math.round(img.height * scale) });
+  canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise((done) => canvas.toBlob(done, 'image/jpeg', 0.88));
+  return new File([blob], 'cover.jpg', { type: 'image/jpeg' });
+}
+
 async function addSongs(album, files) {
   const stem = (f) => f.name.replace(/\.[^.]+$/, '');
   const isText = (f) => /\.(lrc|txt)$/i.test(f.name);
@@ -146,7 +156,8 @@ function render() {
       el('input', { value: album.title, oninput(e) { album.title = e.target.value; change(); } })),
     el('div', { className: 'row' },
       filePicker('image', album.cover ? 'Change cover' : 'Add cover', 'image/*', false, async ([f]) => {
-        const next = await addFile(f, f.type);
+        const small = await shrinkImage(f);
+        const next = await addFile(small, small.type);
         drop(album.cover); album.cover = next; change(); render();
       }),
       filePicker('music', 'Add songs', 'audio/*,.lrc,.txt', true, (files) => addSongs(album, files)),
