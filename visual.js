@@ -5,7 +5,7 @@ const Visual = (() => {
   const BARS = 28, LINES = 60, THICK = 3, FPS = 20, RATE = 11025, SIZE = 512;
   const canvas = $('eq'), draw = canvas.getContext('2d'), shown = new Float32Array(LINES);
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  let levels = null, colors = ['#f26a21', '#b9301a'], job = 0, frame = 0;
+  let levels = null, colors = ['#f26a21', '#e4571f', '#d5461c', '#c73a1b', '#b9301a'], job = 0, frame = 0;
 
   // Loudness of each frequency band (Goertzel), 20 times a second.
   async function analyse(blob) {
@@ -31,32 +31,41 @@ const Visual = (() => {
     } catch { /* the bars just stay calm */ }
   }
 
-  // Up to three colours taken straight from the artwork: its most present, liveliest shades.
+  // Five of the brightest hues in the artwork, never white or grey, in colour-wheel order.
   function paint(img) {
     const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
     c.width = c.height = 64;
     x.drawImage(img, 0, 0, 64, 64);
-    const px = x.getImageData(0, 0, 64, 64).data, bins = new Map();
+    const px = x.getImageData(0, 0, 64, 64).data;
+    const bins = Array.from({ length: 36 }, (_, i) => ({ i, n: 0, w: 0, r: 0, g: 0, b: 0 }));   // 10° of hue each
     for (let i = 0; i < px.length; i += 4) {
-      const r = px[i], g = px[i + 1], b = px[i + 2], max = Math.max(r, g, b);
-      if (max < 70) continue;   // too dark to show
-      const key = (r >> 5) * 64 + (g >> 5) * 8 + (b >> 5), bin = bins.get(key) || { n: 0, w: 0, r: 0, g: 0, b: 0 };
-      bin.n++; bin.w += 0.08 + Math.pow((max - Math.min(r, g, b)) / max, 2); bin.r += r; bin.g += g; bin.b += b;
-      bins.set(key, bin);
+      const r = px[i], g = px[i + 1], b = px[i + 2], max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+      if (max < 70 || d / max < 0.3) continue;   // too dark, or close to white or grey
+      const hue = ((max === r ? (g - b) / d : max === g ? 2 + (b - r) / d : 4 + (r - g) / d) * 60 + 360) % 360;
+      const bin = bins[Math.floor(hue / 10)], w = Math.pow(max / 255, 3) * (d / max);   // brighter counts for much more
+      bin.n++; bin.w += w; bin.r += r * w; bin.g += g * w; bin.b += b * w;
     }
-    const picked = [];
-    for (const bin of [...bins.values()].sort((a, b) => b.w - a.w)) {
-      const rgb = [bin.r, bin.g, bin.b].map((v) => v / bin.n);
-      if (picked.some((p) => Math.hypot(...p.map((v, k) => v - rgb[k])) < 75)) continue;
-      picked.push(rgb);
-      if (picked.length === 3) break;
-    }
-    colors = picked.map((rgb) => {
-      const lift = Math.max(1, 170 / Math.max(...rgb));   // only the dark ones are brightened
-      return `rgb(${rgb.map((v) => Math.round(Math.min(255, v * lift))).join()})`;
+    const picked = bins.filter((bin) => bin.n >= 4)
+      // mostly how bright the hue is, a little how much of it there is
+      .sort((p, q) => q.w / q.n * Math.pow(q.n, 0.25) - p.w / p.n * Math.pow(p.n, 0.25))
+      .slice(0, 5).sort((p, q) => p.i - q.i);
+    // Start the gradient after the widest jump on the colour wheel, so neighbours stay close.
+    let start = 0, widest = -1;
+    picked.forEach((bin, k) => {
+      const jump = (bin.i - picked[(k + picked.length - 1) % picked.length].i + 36) % 36;
+      if (jump > widest) { widest = jump; start = k; }
     });
-    if (!colors.length) colors = ['#c4c4c4', '#8a8a8a'];
-    if (colors.length === 1) colors.push(colors[0]);
+    const found = [...picked.slice(start), ...picked.slice(0, start)].map((bin) => {
+      const rgb = [bin.r, bin.g, bin.b].map((v) => v / bin.w), lift = 255 / Math.max(...rgb);
+      return rgb.map((v) => v * lift);
+    });
+    if (!found.length) found.push([200, 200, 200], [130, 130, 130]);
+    // A cover with fewer than five hues gets deeper shades of the ones it has, in between.
+    for (let k = 0; found.length < 5; k = (k + 2) % found.length) {
+      const next = found[Math.min(k + 1, found.length - 1)];
+      found.splice(k + 1, 0, found[k].map((v, j) => (v + next[j]) / 2 * 0.65));
+    }
+    colors = found.map((rgb) => `rgb(${rgb.map(Math.round).join()})`);
   }
 
   function tick() {
@@ -66,7 +75,10 @@ const Visual = (() => {
     const playing = !audio.paused && !still.matches;
     const now = levels && levels[Math.min(levels.length - 1, Math.floor(audio.currentTime * FPS))];
     const fill = draw.createLinearGradient(0, 0, w, 0);
-    colors.forEach((color, i) => fill.addColorStop(i / (colors.length - 1), color));
+    // The cover hides the middle, so all the colours are laid out over the two sides that show.
+    const side = Math.min(0.5, Math.max(0.15, (w - $('cover').offsetWidth * ratio) / 2 / w));
+    [0, side / 2, side, 1 - side / 2, 1].forEach((stop, i) => fill.addColorStop(stop, colors[i]));
+    fill.addColorStop(1 - side, colors[2]);
     draw.clearRect(0, 0, w, h);
     draw.fillStyle = fill;
     let moving = playing;
@@ -102,5 +114,5 @@ const Visual = (() => {
   }
   const run = () => { if (!frame) frame = requestAnimationFrame(tick); };
 
-  return { analyse, paint, run };
+  return { analyse, paint, run, get colors() { return colors; } };
 })();
