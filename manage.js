@@ -78,6 +78,36 @@ async function addFile(file, type) {
   return { file: name, key, type };
 }
 
+// An imported file supplies titles, lyrics, order and On/Off for songs, matched by file name.
+const songKey = (name) => name.replace(/\([^)]*\)/g, '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+function applyImport(album) {
+  const known = (state.imports || []).find((a) => songKey(a.title) === songKey(album.title));
+  const all = (state.imports || []).flatMap((a) => a.songs);
+  for (const song of album.songs) {
+    const info = !song.matched && all.find((s) => songKey(s.title) === songKey(song.title));
+    if (info) Object.assign(song, { title: info.title, on: info.on, lyrics: info.lyrics, matched: true });
+  }
+  if (!known) return;
+  const order = known.songs.map((s) => songKey(s.title));
+  const rank = (s) => (order.indexOf(songKey(s.title)) + 1) || order.length + 1;
+  album.songs.sort((a, b) => rank(a) - rank(b));
+}
+$('importFile').onchange = async (e) => {
+  try {
+    const data = JSON.parse(await e.target.files[0].text());
+    if (!Array.isArray(data.albums)) throw new Error('bad file');
+    state.imports = data.albums;
+    for (const info of data.albums) {
+      if (!state.albums.some((a) => songKey(a.title) === songKey(info.title)))
+        state.albums.push({ id: randomId(), title: info.title, on: true, cover: null, songs: [] });
+    }
+    state.albums.forEach(applyImport);
+    change(); render();
+    $('msg').textContent = 'Loaded. Now add the cover and the MP3s to each album.';
+  } catch { $('msg').textContent = 'That file could not be read.'; }
+  e.target.value = '';
+};
+
 async function addSongs(album, files) {
   const stem = (f) => f.name.replace(/\.[^.]+$/, '');
   const isText = (f) => /\.(lrc|txt)$/i.test(f.name);
@@ -88,6 +118,7 @@ async function addSongs(album, files) {
     album.songs.push({ id: randomId(), title: stem(f).replace(/^\d+[\s._-]+/, ''), on: true,
       audio: await addFile(f, f.type || 'audio/mpeg'), lyrics: texts.get(stem(f)) || '' });
   }
+  applyImport(album);
   change(); render();
 }
 

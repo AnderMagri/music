@@ -17,6 +17,8 @@
 3. Paste lyrics in each song, then **Sync lyrics** and tap along. `.lrc` files with the same name as the MP3 are picked up automatically.
 4. Use the **On/Off** switches and press **Publish changes**.
 
+An albums-and-lyrics file (load it before adding the MP3s) fills in titles, lyrics, order and On/Off by file name.
+
 ## What is and is not protected
 
 * Anyone who has the link can listen. There is no password for listeners.
