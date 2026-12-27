@@ -31,8 +31,7 @@ const Visual = (() => {
     } catch { /* the bars just stay calm */ }
   }
 
-  // Five vivid colours built around the cover's own: its strongest hue, that hue's neighbours
-  // on the colour wheel, and its second colour if it has one. Related hues never clash.
+  // The two or three strongest colours of the cover, brightened to show on dark grey.
   function paint(img) {
     const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
     c.width = c.height = 32;
@@ -45,16 +44,13 @@ const Visual = (() => {
       const bucket = hues[Math.floor(h * 2) % 12], w = d / 255;
       bucket.w += w; bucket.r += r * w; bucket.g += g * w; bucket.b += b * w;
     }
-    const best = hues.filter((h) => h.w > 2).sort((a, b) => b.w - a.w);
-    const hue = ({ r, g, b, w }) => {
-      const [x, y, z] = [r / w, g / w, b / w], max = Math.max(x, y, z), d = max - Math.min(x, y, z) || 1;
-      return 60 * (max === x ? ((y - z) / d + 6) % 6 : max === y ? (z - x) / d + 2 : (x - y) / d + 4);
-    };
-    if (!best.length) { colors = ['#ffffff', '#c4c4c4', '#8a8a8a']; return; }   // black and white cover
-    const main = hue(best[0]), away = (h) => ((h - main + 540) % 360) - 180;   // -180..180 from the main hue
-    const second = best.slice(1).map((h) => away(hue(h))).find((d) => Math.abs(d) > 25 && Math.abs(d) <= 60 || Math.abs(d) > 140);
-    const offsets = [-32, -16, 0, 14, second === undefined ? 28 : second].sort((a, b) => a - b);
-    colors = offsets.map((d, i) => `hsl(${Math.round((main + d + 360) % 360)} 88% ${i % 2 ? 68 : 58}%)`);
+    const best = hues.filter((h) => h.w > 2).sort((a, b) => b.w - a.w).slice(0, 3);
+    colors = best.map((h) => {
+      const rgb = [h.r, h.g, h.b].map((v) => v / h.w), lift = Math.max(1, 225 / Math.max(...rgb));
+      return `rgb(${rgb.map((v) => Math.round(Math.min(255, v * lift))).join()})`;
+    });
+    if (!colors.length) colors = ['#d8d8d8', '#777777'];   // black and white cover
+    if (colors.length === 1) colors.push(colors[0]);
   }
 
   function tick() {
