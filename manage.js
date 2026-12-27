@@ -160,6 +160,8 @@ function render() {
   $('list').replaceChildren(...state.albums.map((album, a) => el('section', { className: 'album' + (album.on ? '' : ' off') },
     el('div', { className: 'row' }, toggle(album),
       el('input', { value: album.title, oninput(e) { album.title = e.target.value; change(); } })),
+    el('label', {}, 'Tag on the cover',
+      el('input', { value: album.tag || '', placeholder: 'For example: Out now', oninput(e) { album.tag = e.target.value.trim(); change(); } })),
     el('div', { className: 'row' },
       filePicker('image', album.cover ? 'Change cover' : 'Add cover', 'image/*', false, async ([f]) => {
         const small = await shrinkImage(f);

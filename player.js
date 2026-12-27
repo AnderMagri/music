@@ -46,7 +46,15 @@ function start() {
     b.ariaLabel = album.title;
     img.alt = '';
     setImage(img, album);
-    b.append(img);
+    const card = document.createElement('span');
+    card.append(img);
+    if (album.tag) {
+      const tag = document.createElement('em');
+      tag.textContent = album.tag;
+      card.append(tag);
+      b.ariaLabel += `, ${album.tag}`;
+    }
+    b.append(card);
     b.onclick = () => b.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     return b;
   }));
