@@ -124,7 +124,6 @@ $('play').onclick = () => {
 $('prev').onclick = () => (audio.currentTime > 4 ? (audio.currentTime = 0) : step(-1));
 $('next').onclick = () => step(1);
 $('repeat').onclick = () => $('repeat').classList.toggle('active', (repeat = !repeat));
-$('lyricsBtn').onclick = () => $('stage').classList.toggle('show-lyrics');
 $('seek').oninput = () => { if (audio.duration) audio.currentTime = $('seek').value / 1000 * audio.duration; };
 
 audio.onplay = () => { $('play').replaceChildren(icon('pause')); };

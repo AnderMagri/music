@@ -30,8 +30,6 @@ header h1{font-size:18px;margin:0 0 8px}
 #songs{width:100%;padding:0 0 0 24px;color:var(--dim)}
 #songs button{width:100%;text-align:left;background:none;color:var(--text)}
 #songs li.active button{color:var(--accent);font-weight:700}
-.show-lyrics #cover,.show-lyrics #songs{display:none}
-.show-lyrics #lyrics{flex:1;max-height:none}
 footer{padding:6px 16px calc(12px + env(safe-area-inset-bottom));background:var(--panel)}
 #seek{width:100%;accent-color:var(--accent)}
 .times{display:flex;justify-content:space-between;font-size:12px;color:var(--dim)}
@@ -65,4 +63,6 @@ dialog .row{justify-content:center}
 .icon{width:1.25em;height:1.25em;vertical-align:-.25em;flex:none;pointer-events:none}
 [data-icon]>.icon,button>.icon:not(:last-child),.file>.icon{margin-right:.4em}
 .controls button>.icon{margin:0;width:28px;height:28px;display:block;margin-inline:auto}
-.controls button{min-width:52px}
+.controls button,.controls .spacer{width:52px}
+.controls .big{width:64px}
+.controls .small{padding:10px 0}
