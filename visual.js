@@ -89,8 +89,8 @@ const Visual = (() => {
       shown[i] += (target - shown[i]) * (target > shown[i] ? 0.45 : 0.12);
       if (Math.abs(target - shown[i]) > 0.01) moving = true;
     }
-    // A soft glow (two wide, faint passes) under the thin lines. Cheaper on phones than a blur.
-    for (const [spread, alpha] of [[4, 0.06], [2.2, 0.12], [1, 1]]) {
+    // A soft glow under the thin lines: many very faint passes that fade out gradually. Cheaper than a blur.
+    for (const [spread, alpha] of [...[6, 5, 4.2, 3.5, 2.9, 2.3, 1.8, 1.4].map((s) => [s, 0.028]), [1, 1]]) {
       const wide = bar * spread;
       draw.globalAlpha = alpha;
       draw.beginPath();
@@ -107,6 +107,11 @@ const Visual = (() => {
     [[0, 0], [0.35, 1], [0.65, 1], [1, 0]].forEach(([stop, alpha]) => fade.addColorStop(stop, `rgba(0,0,0,${alpha})`));
     draw.globalCompositeOperation = 'destination-in';
     draw.fillStyle = fade;
+    draw.fillRect(0, 0, w, h);
+    // And towards the sides, so the bars melt into the background instead of stopping short.
+    const edges = draw.createLinearGradient(0, 0, w, 0);
+    [[0, 0], [side * 0.8, 1], [1 - side * 0.8, 1], [1, 0]].forEach(([stop, alpha]) => edges.addColorStop(stop, `rgba(0,0,0,${alpha})`));
+    draw.fillStyle = edges;
     draw.fillRect(0, 0, w, h);
     draw.globalCompositeOperation = 'source-over';
     if (moving && $('now').classList.contains('open')) run();
