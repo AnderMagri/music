@@ -17,6 +17,12 @@ async function readOwnerFile() {
   catch (e) { if (e.status === 404) return null; throw e; }
 }
 
+// Before the first publish from this page, start from the songs already on the site.
+async function readPublished() {
+  try { return await (await api(`/contents/data/library.json?ref=${gh.branch}`, {}, true)).json(); }
+  catch (e) { if (e.status === 404) return { title: 'My Music', albums: [] }; throw e; }
+}
+
 const saved = JSON.parse(localStorage.getItem('gh') || '{}');
 const host = location.hostname.match(/^(.+)\.github\.io$/);
 $('owner').value = saved.owner || (host ? host[1] : '');
@@ -36,7 +42,7 @@ $('login').onsubmit = async (e) => {
     if (loadedText) {
       try { state = await openJSON(loadedText, ownerPass); }
       catch { throw new Error('Wrong owner password.'); }
-    } else state = { title: 'My Music', albums: [] };
+    } else state = await readPublished();
     localStorage.setItem('gh', JSON.stringify($('keep').checked ? gh : { ...gh, token: '' }));
     $('login').hidden = true;
     $('admin').hidden = false;
