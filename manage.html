@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob:; media-src blob:; connect-src https://api.github.com">
+<title>Manage my music</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="manage">
+<form id="login" class="card">
+  <h1>⚙️ Manage my music</h1>
+  <label>GitHub user <input id="owner" required autocapitalize="off"></label>
+  <label>Repository <input id="repo" required autocapitalize="off"></label>
+  <label>Branch <input id="branch" value="main" required autocapitalize="off"></label>
+  <label>GitHub token <input id="ghToken" type="password" required></label>
+  <label>Your owner password (only you) <input id="ownerPass" type="password" minlength="10" required></label>
+  <label class="check"><input id="keep" type="checkbox"> Remember the token on this device</label>
+  <button class="primary">Open</button>
+  <p id="loginMsg" class="msg"></p>
+</form>
+
+<main id="admin" hidden>
+  <h1>⚙️ Manage my music</h1>
+  <label>Page title <input id="title"></label>
+  <label>Password for your friends <input id="listenPass" autocapitalize="off"></label>
+  <div id="list"></div>
+  <button id="addAlbum">＋ New album</button>
+  <div class="publish">
+    <p id="msg" class="msg"></p>
+    <button id="publish" class="primary">Publish changes</button>
+  </div>
+</main>
+
+<dialog id="sync">
+  <h2 id="syncTitle"></h2>
+  <p>Press Start, then tap the big button each time a new line begins.</p>
+  <p id="syncPrev"></p>
+  <p id="syncNext"></p>
+  <button id="tap" class="primary tap">Start</button>
+  <div class="row"><button id="undo">Undo</button><button id="syncSave">Save</button><button id="syncCancel">Cancel</button></div>
+</dialog>
+<script src="common.js"></script>
+<script src="manage.js"></script>
+</body>
+</html>

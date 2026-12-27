@@ -1,0 +1,63 @@
+:root{color-scheme:dark;--bg:#0f0f14;--panel:#1b1b24;--text:#f4f4f7;--dim:#8b8b99;--accent:#ff7a45}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+button{background:var(--panel);border:0;border-radius:10px;padding:10px 14px;cursor:pointer;touch-action:manipulation}
+button.primary{background:var(--accent);color:#16100d;font-weight:700}
+input:not([type=checkbox]):not([type=range]),textarea{width:100%;background:var(--bg);border:1px solid #333342;border-radius:10px;padding:10px}
+label{display:block}
+.check{display:flex;gap:8px;align-items:center}
+.card{max-width:380px;margin:8vh auto;padding:20px;display:flex;flex-direction:column;gap:14px}
+.msg{color:var(--accent);min-height:1.4em;margin:4px 0}
+
+.player{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#app{max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column}
+header{padding:calc(10px + env(safe-area-inset-top)) 16px 0}
+header h1{font-size:18px;margin:0 0 8px}
+#albums{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px}
+#albums button{white-space:nowrap;border-radius:99px;padding:7px 14px}
+#albums button.active{background:var(--accent);color:#16100d}
+#stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;padding:0 16px;overflow-y:auto}
+#cover{width:min(62vw,30dvh,300px);aspect-ratio:1;object-fit:cover;border-radius:16px;background:var(--panel);pointer-events:none;flex:none}
+#cover:not([src]){visibility:hidden}
+#songTitle{margin:12px 0 0;font-size:21px;text-align:center}
+#albumTitle{margin:0 0 6px;color:var(--dim)}
+#lyrics{position:relative;width:100%;flex:none;max-height:22dvh;overflow-y:auto;text-align:center}
+#lyrics p{margin:6px 0;transition:color .2s}
+#lyrics.synced p{color:var(--dim)}
+#lyrics.synced p.active{color:var(--text);font-weight:700;font-size:19px}
+#songs{width:100%;padding:0 0 0 24px;color:var(--dim)}
+#songs button{width:100%;text-align:left;background:none;color:var(--text)}
+#songs li.active button{color:var(--accent);font-weight:700}
+.show-lyrics #cover,.show-lyrics #songs{display:none}
+.show-lyrics #lyrics{flex:1;max-height:none}
+footer{padding:6px 16px calc(12px + env(safe-area-inset-bottom));background:var(--panel)}
+#seek{width:100%;accent-color:var(--accent)}
+.times{display:flex;justify-content:space-between;font-size:12px;color:var(--dim)}
+.controls{display:flex;justify-content:space-between;align-items:center}
+.controls button{background:none;font-size:24px}
+.controls .big{background:var(--accent);color:#16100d;width:64px;height:64px;border-radius:50%}
+.controls .small{font-size:13px;color:var(--dim)}
+.controls .small.active{color:var(--accent)}
+
+#admin{max-width:600px;margin:0 auto;padding:16px 16px 140px;display:flex;flex-direction:column;gap:12px}
+.album{background:var(--panel);border-radius:14px;padding:12px;margin-bottom:14px;display:flex;flex-direction:column;gap:10px}
+.album button,.file{background:#2a2a37}
+.song{border-top:1px solid #333342;padding-top:10px}
+.off input,.off summary{opacity:.45}
+.off .switch input{opacity:1}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row>input{flex:1;width:auto!important;min-width:0}
+.switch{display:flex;gap:6px;align-items:center;min-width:64px}
+.switch input{width:22px;height:22px;accent-color:var(--accent)}
+.file{border-radius:10px;padding:10px 14px;cursor:pointer}
+.file input{display:none}
+summary{cursor:pointer;color:var(--dim);padding:8px 0}
+.publish{position:fixed;left:0;right:0;bottom:0;background:var(--bg);padding:8px 16px calc(12px + env(safe-area-inset-bottom));text-align:center}
+.publish button{width:100%;max-width:568px}
+dialog{background:var(--panel);color:var(--text);border:0;border-radius:16px;width:min(92vw,420px);text-align:center}
+#syncPrev{color:var(--dim);min-height:1.4em}
+#syncNext{font-size:20px;font-weight:700;min-height:2.8em}
+.tap{width:100%;padding:28px;margin-bottom:12px}
+dialog .row{justify-content:center}
