@@ -24,51 +24,86 @@ function load(file) {
     if (!res.ok) throw new Error('No music has been published yet.');
     library = await res.json();
     start();
-  } catch (err) { $('songTitle').textContent = err.message; }
+  } catch (err) { $('albumTitle').textContent = err.message; }
 })();
 
-function start() {
-  $('siteTitle').textContent = document.title = library.title || 'My Music';
-  if (!library.albums.length) { $('songTitle').textContent = 'No albums available right now'; return; }
-  library.albums.forEach((album, i) => {
-    const b = document.createElement('button');
-    b.textContent = album.title;
-    b.onclick = () => showAlbum(i);
-    $('albums').append(b);
-  });
-  showAlbum(0);
+function setImage(img, album) {
+  img.removeAttribute('src');
+  img.dataset.album = album.id;
+  if (album.cover) load(album.cover).then((u) => { if (img.dataset.album === album.id) img.src = u; });
 }
 
-function setCover(album) {
-  $('cover').removeAttribute('src');
-  if (album.cover) load(album.cover).then((u) => { if (library.albums[albumIndex] === album) $('cover').src = u; });
+function start() {
+  document.title = library.title || 'My Music';
+  if (!library.albums.length) { $('albumTitle').textContent = 'No albums available right now'; return; }
+  $('flow').append(...library.albums.map((album, i) => {
+    const b = document.createElement('button'), img = document.createElement('img');
+    b.ariaLabel = album.title;
+    img.alt = '';
+    setImage(img, album);
+    b.append(img);
+    b.onclick = () => b.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    return b;
+  }));
+  showAlbum(0);
+  tilt();
 }
+
+// Cover flow: the centred cover is flat, its neighbours turn away and fade.
+function tilt() {
+  const flow = $('flow'), items = [...flow.children];
+  if (!items.length) return;
+  const middle = flow.scrollLeft + flow.clientWidth / 2;
+  let nearest = 0, best = Infinity;
+  items.forEach((b, i) => {
+    const d = (b.offsetLeft + b.offsetWidth / 2 - middle) / b.offsetWidth;
+    const c = Math.max(-1, Math.min(1, d));
+    b.firstChild.style.transform = `translateX(${-c * 12}%) perspective(700px) rotateY(${-c * 40}deg) scale(${1 - Math.abs(c) * 0.18})`;
+    b.style.opacity = 1 - Math.min(Math.abs(d), 2) * 0.3;
+    b.style.zIndex = 10 - Math.round(Math.abs(d));
+    if (Math.abs(d) < best) { best = Math.abs(d); nearest = i; }
+  });
+  if (nearest !== albumIndex) showAlbum(nearest);
+}
+$('flow').addEventListener('scroll', () => requestAnimationFrame(tilt), { passive: true });
+addEventListener('resize', tilt);
 
 function showAlbum(i) {
   albumIndex = i;
   const album = library.albums[i];
-  [...$('albums').children].forEach((b, n) => b.classList.toggle('active', n === i));
-  setCover(album);
   $('albumTitle').textContent = album.title;
+  $('albumCount').textContent = album.songs.length === 1 ? '1 song' : `${album.songs.length} songs`;
   $('songs').replaceChildren(...album.songs.map((song, n) => {
-    const li = document.createElement('li');
-    const b = document.createElement('button');
-    b.textContent = song.title;
-    b.onclick = () => { queue = album; play(n); };
+    const li = document.createElement('li'), b = document.createElement('button');
+    const img = document.createElement('img'), name = document.createElement('span');
+    img.alt = '';
+    setImage(img, album);
+    name.textContent = song.title;
+    b.append(img, name);
+    b.onclick = () => {
+      if (queue !== album || current !== n) { queue = album; play(n); }
+      else if (audio.paused) audio.play().catch(() => {});
+      openNow();
+    };
     li.append(b);
     return li;
   }));
-  if (queue !== album) {
-    $('songTitle').textContent = 'Pick a song';
-    $('lyrics').replaceChildren();
-  } else showSong();
+  markSong();
+}
+
+function markSong() {
+  const here = queue === library.albums[albumIndex];
+  [...$('songs').children].forEach((li, n) => li.classList.toggle('active', here && n === current));
 }
 
 function showSong() {
   const song = queue.songs[current];
-  if (library.albums[albumIndex] !== queue) return;
-  $('songTitle').textContent = song.title;
-  [...$('songs').children].forEach((li, n) => li.classList.toggle('active', n === current));
+  $('songTitle').textContent = $('miniTitle').textContent = song.title;
+  $('songAlbum').textContent = $('miniAlbum').textContent = queue.title;
+  setImage($('cover'), queue);
+  setImage($('miniCover'), queue);
+  $('mini').hidden = false;
+  markSong();
   const parsed = parseLyrics(song.lyrics);
   activeLine = -1;
   lines = parsed.synced ? parsed.lines : [];
@@ -80,6 +115,44 @@ function showSong() {
   }));
   $('lyrics').classList.toggle('synced', parsed.synced);
   $('lyrics').scrollTop = 0;
+  $('openLyrics').style.visibility = parsed.lines.length ? '' : 'hidden';
+}
+
+// The player and the lyrics sheet are history entries, so a phone's Back button closes them.
+let depth = 0;
+function show(level) {
+  depth = level;
+  $('now').classList.toggle('open', level > 0);
+  $('now').inert = level === 0;
+  $('sheet').classList.toggle('open', level > 1);
+  $('sheet').inert = level < 2;
+  $('home').inert = $('mini').inert = level > 0;
+  if (level > 1) scrollLyrics('auto');
+}
+const openNow = () => { if (depth === 0) { history.pushState(1, ''); show(1); } };
+const openLyrics = () => { if (depth === 1) { history.pushState(2, ''); show(2); } };
+addEventListener('popstate', (e) => show(queue ? e.state || 0 : 0));
+if (history.state) history.replaceState(null, '');
+$('miniOpen').onclick = openNow;
+$('closeNow').onclick = $('closeLyrics').onclick = () => history.back();
+$('openLyrics').onclick = openLyrics;
+
+// Pull up to open the lyrics, pull down to close them (or the player).
+function pull(node, direction, action) {
+  let from = null;
+  node.addEventListener('touchstart', (e) => { from = e.touches[0].clientY; }, { passive: true });
+  node.addEventListener('touchend', (e) => {
+    if (from !== null && (e.changedTouches[0].clientY - from) * direction > 40) { e.preventDefault(); action(); }
+    from = null;
+  });
+}
+pull($('openLyrics'), -1, openLyrics);
+pull($('closeLyrics'), 1, () => history.back());
+pull($('now').querySelector('.art'), 1, () => history.back());
+
+function scrollLyrics(behavior = 'smooth') {
+  const p = $('lyrics').children[activeLine];
+  if (p) $('lyrics').scrollTo({ top: p.offsetTop - $('lyrics').clientHeight / 2, behavior });
 }
 
 async function play(n) {
@@ -117,34 +190,34 @@ function step(d) {
   play((current + d + queue.songs.length) % queue.songs.length);
 }
 
-$('play').onclick = () => {
+$('play').onclick = $('miniPlay').onclick = () => {
   if (!queue) return step(1);
   if (audio.paused) audio.play().catch(() => {}); else audio.pause();
 };
 $('prev').onclick = () => (audio.currentTime > 4 ? (audio.currentTime = 0) : step(-1));
-$('next').onclick = () => step(1);
+$('next').onclick = $('miniNext').onclick = () => step(1);
 $('repeat').onclick = () => $('repeat').classList.toggle('active', (repeat = !repeat));
 $('seek').oninput = () => { if (audio.duration) audio.currentTime = $('seek').value / 1000 * audio.duration; };
 
-audio.onplay = () => { $('play').replaceChildren(icon('pause')); };
-audio.onpause = () => { $('play').replaceChildren(icon('play')); };
+const playIcon = (name) => ['play', 'miniPlay'].forEach((id) => $(id).replaceChildren(icon(name)));
+audio.onplay = () => playIcon('pause');
+audio.onpause = () => playIcon('play');
 audio.onended = () => {
   if (audio.src.startsWith('data:')) return;
   if (repeat) return play(current);
   if (current < queue.songs.length - 1) play(current + 1);
 };
 audio.ontimeupdate = () => {
-  $('now').textContent = clock(audio.currentTime);
+  $('time').textContent = clock(audio.currentTime);
   $('total').textContent = clock(audio.duration);
   if (audio.duration) $('seek').value = audio.currentTime / audio.duration * 1000;
-  if (!lines.length || library.albums[albumIndex] !== queue) return;
+  if (!lines.length) return;
   let i = -1;
   while (i + 1 < lines.length && lines[i + 1].time <= audio.currentTime + 0.15) i++;
   if (i === activeLine) return;
   activeLine = i;
   [...$('lyrics').children].forEach((p, n) => p.classList.toggle('active', n === i));
-  const p = $('lyrics').children[i];
-  if (p) $('lyrics').scrollTo({ top: p.offsetTop - $('lyrics').clientHeight / 2, behavior: 'smooth' });
+  scrollLyrics();
 };
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 document.addEventListener('dragstart', (e) => e.preventDefault());

@@ -4,35 +4,49 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#0f0f14">
+<meta name="theme-color" content="#161616">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob:; media-src blob: data:; connect-src 'self'">
 <title>My Music</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="player">
 <main id="app">
-  <header>
-    <h1 id="siteTitle">My Music</h1>
-    <nav id="albums"></nav>
-  </header>
-  <section id="stage">
-    <img id="cover" alt="">
-    <h2 id="songTitle">Loading…</h2>
-    <p id="albumTitle"></p>
-    <div id="lyrics"></div>
+  <section id="home">
+    <div id="flow" aria-label="Albums"></div>
+    <div class="heading">
+      <h2 id="albumTitle">Loading…</h2>
+      <p id="albumCount"></p>
+    </div>
     <ol id="songs"></ol>
   </section>
-  <footer>
-    <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek">
-    <div class="times"><span id="now">0:00</span><span id="status"></span><span id="total">0:00</span></div>
-    <div class="controls">
-      <span class="spacer"></span>
-      <button id="prev" aria-label="Previous" data-icon="prev"></button>
-      <button id="play" class="big" aria-label="Play or pause" data-icon="play"></button>
-      <button id="next" aria-label="Next" data-icon="next"></button>
-      <button id="repeat" class="small" data-icon="repeat" aria-label="Repeat song"></button>
+  <div id="mini" hidden>
+    <button id="miniOpen"><img id="miniCover" alt=""><span><b id="miniTitle"></b><small id="miniAlbum"></small></span></button>
+    <button id="miniPlay" class="round" aria-label="Play or pause" data-icon="play"></button>
+    <button id="miniNext" class="plain" aria-label="Next" data-icon="next"></button>
+  </div>
+
+  <section id="now" class="screen" aria-label="Now playing" inert>
+    <div class="art"><img id="cover" alt=""></div>
+    <button id="closeNow" class="plain" aria-label="Close player" data-icon="close"></button>
+    <div class="panel">
+      <h2 id="songTitle"></h2>
+      <p id="songAlbum"></p>
+      <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek">
+      <div class="times"><span id="time">0:00</span><span id="status"></span><span id="total">0:00</span></div>
+      <div class="controls">
+        <button id="repeat" class="plain" data-icon="repeat" aria-label="Repeat song"></button>
+        <button id="prev" class="plain" aria-label="Previous" data-icon="prev"></button>
+        <button id="play" class="round big" aria-label="Play or pause" data-icon="play"></button>
+        <button id="next" class="plain" aria-label="Next" data-icon="next"></button>
+        <span></span>
+      </div>
+      <button id="openLyrics" class="plain handle" data-icon="open">Lyrics</button>
     </div>
-  </footer>
+    <div id="sheet" inert>
+      <button id="closeLyrics" class="plain handle" data-icon="close">Lyrics</button>
+      <div id="lyrics"></div>
+    </div>
+  </section>
 </main>
 <script src="icons.js"></script>
 <script src="common.js"></script>
