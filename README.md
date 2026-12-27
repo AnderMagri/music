@@ -15,12 +15,14 @@
 1. In Suno, download your songs as MP3.
 2. In the manage page: **New album → Add cover → Add songs** (you can pick many at once).
 3. Paste lyrics in each song, then **Sync lyrics** and tap along. `.lrc` files with the same name as the MP3 are picked up automatically.
-4. Use the **On/Off** switches, set a password for friends, and press **Publish changes**.
+4. Use the **On/Off** switches and press **Publish changes**.
 
 ## What is and is not protected
 
-* Songs and covers are stored encrypted. There is no MP3 to download from the site or the repository.
-* Albums and songs that are **Off** are left out of what friends receive.
-* A friend who has the password and technical skill can still record or extract a song they can play.
-* Turning a song off, or changing the password, cannot take back what was already shared: older versions stay in the repository history.
-* Use a long friends password. The encrypted files are public, so a short one can be guessed.
+* Anyone who has the link can listen. There is no password for listeners.
+* There is no download button and no plain MP3 in the repository, but the keys that unlock the shared songs are public.
+  Someone with technical skill can download them.
+* Albums and songs that are **Off** are not shared, and their keys stay behind your owner password.
+* Turning a song off cannot take back what was already shared: older versions stay in the repository history.
+
+Icons: [Phosphor Icons](https://phosphoricons.com), MIT license.

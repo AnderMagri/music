@@ -10,7 +10,7 @@
 </head>
 <body class="manage">
 <form id="login" class="card">
-  <h1>⚙️ Manage my music</h1>
+  <h1 data-icon="gear">Manage my music</h1>
   <label>GitHub user <input id="owner" required autocapitalize="off"></label>
   <label>Repository <input id="repo" required autocapitalize="off"></label>
   <label>Branch <input id="branch" value="main" required autocapitalize="off"></label>
@@ -22,11 +22,10 @@
 </form>
 
 <main id="admin" hidden>
-  <h1>⚙️ Manage my music</h1>
+  <h1 data-icon="gear">Manage my music</h1>
   <label>Page title <input id="title"></label>
-  <label>Password for your friends <input id="listenPass" autocapitalize="off"></label>
   <div id="list"></div>
-  <button id="addAlbum">＋ New album</button>
+  <button id="addAlbum" data-icon="plus">New album</button>
   <div class="publish">
     <p id="msg" class="msg"></p>
     <button id="publish" class="primary">Publish changes</button>
@@ -41,6 +40,7 @@
   <button id="tap" class="primary tap">Start</button>
   <div class="row"><button id="undo">Undo</button><button id="syncSave">Save</button><button id="syncCancel">Cancel</button></div>
 </dialog>
+<script src="icons.js"></script>
 <script src="common.js"></script>
 <script src="manage.js"></script>
 </body>

@@ -36,19 +36,17 @@ $('login').onsubmit = async (e) => {
     if (loadedText) {
       try { state = await openJSON(loadedText, ownerPass); }
       catch { throw new Error('Wrong owner password.'); }
-    } else state = { title: 'My Music', listenPass: '', albums: [] };
+    } else state = { title: 'My Music', albums: [] };
     localStorage.setItem('gh', JSON.stringify($('keep').checked ? gh : { ...gh, token: '' }));
     $('login').hidden = true;
     $('admin').hidden = false;
     $('title').value = state.title;
-    $('listenPass').value = state.listenPass;
     render();
   } catch (err) { $('loginMsg').textContent = err.message; }
 };
 
 function change() { dirty = true; $('msg').textContent = 'You have changes that are not published yet.'; }
 $('title').oninput = () => { state.title = $('title').value; change(); };
-$('listenPass').oninput = () => { state.listenPass = $('listenPass').value; change(); };
 window.onbeforeunload = () => (dirty ? true : undefined);
 
 function el(tag, props = {}, ...children) {
@@ -65,7 +63,8 @@ const move = (list, i, d) => () => {
   change(); render();
 };
 const drop = (ref) => { if (!ref) return; if (!pending.delete(ref.file)) removed.add(ref.file); };
-const filePicker = (label, accept, multiple, onFiles) => el('label', { className: 'file' }, label,
+const button = (name, label, onclick) => el('button', { onclick, ariaLabel: label, title: label }, icon(name));
+const filePicker = (name, label, accept, multiple, onFiles) => el('label', { className: 'file' }, icon(name), label,
   el('input', { type: 'file', accept, multiple, async onchange(e) {
     const files = [...e.target.files];
     try { await onFiles(files); } catch (err) { $('msg').textContent = err.message; }
@@ -101,13 +100,13 @@ function songRow(album, song, i) {
       el('summary', { textContent: parseLyrics(song.lyrics).synced ? 'Lyrics (synced ✓) and options' : 'Lyrics (not synced) and options' }),
       lyrics,
       el('div', { className: 'row' },
-        el('button', { textContent: 'Sync lyrics', onclick: () => openSync(song) }),
-        el('button', { textContent: '↑', onclick: move(album.songs, i, -1) }),
-        el('button', { textContent: '↓', onclick: move(album.songs, i, 1) }),
-        el('button', { textContent: 'Delete song', onclick() {
+        el('button', { onclick: () => openSync(song) }, icon('sync'), 'Sync lyrics'),
+        button('up', 'Move song up', move(album.songs, i, -1)),
+        button('down', 'Move song down', move(album.songs, i, 1)),
+        button('trash', 'Delete song', () => {
           if (!confirm(`Delete "${song.title}"?`)) return;
           drop(song.audio); album.songs.splice(i, 1); change(); render();
-        } }))));
+        }))));
 }
 
 function render() {
@@ -115,17 +114,17 @@ function render() {
     el('div', { className: 'row' }, toggle(album),
       el('input', { value: album.title, oninput(e) { album.title = e.target.value; change(); } })),
     el('div', { className: 'row' },
-      filePicker(album.cover ? 'Change cover ✓' : 'Add cover', 'image/*', false, async ([f]) => {
+      filePicker('image', album.cover ? 'Change cover' : 'Add cover', 'image/*', false, async ([f]) => {
         const next = await addFile(f, f.type);
         drop(album.cover); album.cover = next; change(); render();
       }),
-      filePicker('Add songs', 'audio/*,.lrc,.txt', true, (files) => addSongs(album, files)),
-      el('button', { textContent: '↑', onclick: move(state.albums, a, -1) }),
-      el('button', { textContent: '↓', onclick: move(state.albums, a, 1) }),
-      el('button', { textContent: 'Delete', onclick() {
+      filePicker('music', 'Add songs', 'audio/*,.lrc,.txt', true, (files) => addSongs(album, files)),
+      button('up', 'Move album up', move(state.albums, a, -1)),
+      button('down', 'Move album down', move(state.albums, a, 1)),
+      button('trash', 'Delete album', () => {
         if (!confirm(`Delete the album "${album.title}" and its songs?`)) return;
         drop(album.cover); album.songs.forEach((s) => drop(s.audio)); state.albums.splice(a, 1); change(); render();
-      } })),
+      })),
     ...album.songs.map((s, i) => songRow(album, s, i)))));
 }
 
@@ -136,8 +135,6 @@ $('addAlbum').onclick = () => {
 
 $('publish').onclick = async () => {
   const say = (t) => { $('msg').textContent = t; };
-  if (state.listenPass.length < 8) return say('The friends password needs at least 8 characters.');
-  if (state.listenPass === ownerPass) return say('Use a different password for your friends than your owner password.');
   $('publish').disabled = true;
   $('admin').inert = true;
   try {
@@ -146,13 +143,13 @@ $('publish').onclick = async () => {
     if (await readOwnerFile() !== loadedText) throw new Error('The library was changed somewhere else. Reload this page and try again.');
     const baseTree = (await api(`/git/commits/${head}`)).tree.sha;
 
-    // Friends only receive the albums and songs that are On, so Off songs stay locked.
+    // Friends only receive the albums and songs that are On, so Off songs are not shared.
     const visible = { title: state.title, albums: state.albums.filter((a) => a.on)
       .map((a) => ({ ...a, songs: a.songs.filter((s) => s.on) })).filter((a) => a.songs.length) };
     const ownerText = await sealJSON(state, ownerPass);
     const tree = [
       { path: 'data/owner.json', mode: '100644', type: 'blob', content: ownerText },
-      { path: 'data/library.json', mode: '100644', type: 'blob', content: await sealJSON(visible, state.listenPass) },
+      { path: 'data/library.json', mode: '100644', type: 'blob', content: JSON.stringify(visible) },
     ];
     let n = 0;
     for (const [name, bytes] of pending) {

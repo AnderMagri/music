@@ -61,3 +61,8 @@ dialog{background:var(--panel);color:var(--text);border:0;border-radius:16px;wid
 #syncNext{font-size:20px;font-weight:700;min-height:2.8em}
 .tap{width:100%;padding:28px;margin-bottom:12px}
 dialog .row{justify-content:center}
+
+.icon{width:1.25em;height:1.25em;vertical-align:-.25em;flex:none;pointer-events:none}
+[data-icon]>.icon,button>.icon:not(:last-child),.file>.icon{margin-right:.4em}
+.controls button>.icon{margin:0;width:28px;height:28px;display:block;margin-inline:auto}
+.controls button{min-width:52px}

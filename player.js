@@ -18,33 +18,16 @@ function load(file) {
   return cache.get(file.file);
 }
 
-async function unlock(password) {
-  const res = await fetch('data/library.json?t=' + Date.now(), { cache: 'no-store' });
-  if (!res.ok) throw new Error('No music has been published yet.');
-  const text = await res.text();
-  try { library = await openJSON(text, password); }
-  catch { throw new Error('Wrong password.'); }
-}
-
-$('gate').onsubmit = async (e) => {
-  e.preventDefault();
-  $('gateMsg').textContent = 'Opening…';
-  try {
-    await unlock($('pass').value);
-    if ($('remember').checked) localStorage.setItem('listenPass', $('pass').value);
-    start();
-  } catch (err) { $('gateMsg').textContent = err.message; }
-};
-
 (async () => {
-  const saved = localStorage.getItem('listenPass');
-  if (!saved) return;
-  try { await unlock(saved); start(); } catch { localStorage.removeItem('listenPass'); }
+  try {
+    const res = await fetch('data/library.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) throw new Error('No music has been published yet.');
+    library = await res.json();
+    start();
+  } catch (err) { $('songTitle').textContent = err.message; }
 })();
 
 function start() {
-  $('gate').hidden = true;
-  $('app').hidden = false;
   $('siteTitle').textContent = document.title = library.title || 'My Music';
   if (!library.albums.length) { $('songTitle').textContent = 'No albums available right now'; return; }
   library.albums.forEach((album, i) => {
@@ -116,7 +99,7 @@ async function play(n) {
     const next = album.songs[n + 1];
     if (next) load(next.audio).catch(() => {});   // ready in advance, even with the screen off
   } catch (err) {
-    if (mine === token) $('status').textContent = err.name === 'NotAllowedError' ? 'Tap ▶ to play' : 'Could not load this song';
+    if (mine === token) $('status').textContent = err.name === 'NotAllowedError' ? 'Tap play to start' : 'Could not load this song';
   }
 }
 
@@ -144,8 +127,8 @@ $('repeat').onclick = () => $('repeat').classList.toggle('active', (repeat = !re
 $('lyricsBtn').onclick = () => $('stage').classList.toggle('show-lyrics');
 $('seek').oninput = () => { if (audio.duration) audio.currentTime = $('seek').value / 1000 * audio.duration; };
 
-audio.onplay = () => { $('play').textContent = '⏸'; };
-audio.onpause = () => { $('play').textContent = '▶'; };
+audio.onplay = () => { $('play').replaceChildren(icon('pause')); };
+audio.onpause = () => { $('play').replaceChildren(icon('play')); };
 audio.onended = () => {
   if (audio.src.startsWith('data:')) return;
   if (repeat) return play(current);
