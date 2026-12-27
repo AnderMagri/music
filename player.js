@@ -153,7 +153,7 @@ function pull(node, direction, action) {
   });
 }
 pull($('openLyrics'), -1, openLyrics);
-pull($('closeLyrics'), 1, () => history.back());
+pull($('sheetBar'), 1, () => history.back());
 pull($('now').querySelector('.art'), 1, () => history.back());
 
 function scrollLyrics(behavior = 'smooth') {
