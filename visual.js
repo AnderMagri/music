@@ -31,25 +31,31 @@ const Visual = (() => {
     } catch { /* the bars just stay calm */ }
   }
 
-  // The two or three strongest colours of the cover, brightened to show on dark grey.
+  // Up to three colours taken straight from the artwork: its most present, liveliest shades.
   function paint(img) {
     const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
-    c.width = c.height = 32;
-    x.drawImage(img, 0, 0, 32, 32);
-    const px = x.getImageData(0, 0, 32, 32).data, hues = Array.from({ length: 12 }, () => ({ w: 0, r: 0, g: 0, b: 0 }));
+    c.width = c.height = 64;
+    x.drawImage(img, 0, 0, 64, 64);
+    const px = x.getImageData(0, 0, 64, 64).data, bins = new Map();
     for (let i = 0; i < px.length; i += 4) {
-      const r = px[i], g = px[i + 1], b = px[i + 2], max = Math.max(r, g, b), d = max - Math.min(r, g, b);
-      if (d < 30 || max < 50) continue;
-      const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-      const bucket = hues[Math.floor(h * 2) % 12], w = d / 255;
-      bucket.w += w; bucket.r += r * w; bucket.g += g * w; bucket.b += b * w;
+      const r = px[i], g = px[i + 1], b = px[i + 2], max = Math.max(r, g, b);
+      if (max < 70) continue;   // too dark to show
+      const key = (r >> 5) * 64 + (g >> 5) * 8 + (b >> 5), bin = bins.get(key) || { n: 0, w: 0, r: 0, g: 0, b: 0 };
+      bin.n++; bin.w += 0.08 + Math.pow((max - Math.min(r, g, b)) / max, 2); bin.r += r; bin.g += g; bin.b += b;
+      bins.set(key, bin);
     }
-    const best = hues.filter((h) => h.w > 2).sort((a, b) => b.w - a.w).slice(0, 3);
-    colors = best.map((h) => {
-      const rgb = [h.r, h.g, h.b].map((v) => v / h.w), lift = Math.max(1, 225 / Math.max(...rgb));
+    const picked = [];
+    for (const bin of [...bins.values()].sort((a, b) => b.w - a.w)) {
+      const rgb = [bin.r, bin.g, bin.b].map((v) => v / bin.n);
+      if (picked.some((p) => Math.hypot(...p.map((v, k) => v - rgb[k])) < 75)) continue;
+      picked.push(rgb);
+      if (picked.length === 3) break;
+    }
+    colors = picked.map((rgb) => {
+      const lift = Math.max(1, 170 / Math.max(...rgb));   // only the dark ones are brightened
       return `rgb(${rgb.map((v) => Math.round(Math.min(255, v * lift))).join()})`;
     });
-    if (!colors.length) colors = ['#d8d8d8', '#777777'];   // black and white cover
+    if (!colors.length) colors = ['#c4c4c4', '#8a8a8a'];
     if (colors.length === 1) colors.push(colors[0]);
   }
 
@@ -71,12 +77,20 @@ const Visual = (() => {
       const target = !playing ? 0.04 : now ? now[low] + (now[high] - now[low]) * (at - low) : 0.12 + 0.08 * Math.sin(performance.now() / 400 + i / 4);
       shown[i] += (target - shown[i]) * (target > shown[i] ? 0.45 : 0.12);
       if (Math.abs(target - shown[i]) > 0.01) moving = true;
-      const tall = Math.max(bar, shown[i] * h), x = i * (bar + gap);
+    }
+    // A soft glow (two wide, faint passes) under the thin lines. Cheaper on phones than a blur.
+    for (const [spread, alpha] of [[4, 0.06], [2.2, 0.12], [1, 1]]) {
+      const wide = bar * spread;
+      draw.globalAlpha = alpha;
       draw.beginPath();
-      if (draw.roundRect) draw.roundRect(x, (h - tall) / 2, bar, tall, bar / 2);
-      else draw.rect(x, (h - tall) / 2, bar, tall);
+      for (let i = 0; i < LINES; i++) {
+        const tall = Math.max(bar, shown[i] * h * 0.94) + wide - bar, x = i * (bar + gap) - (wide - bar) / 2;
+        if (draw.roundRect) draw.roundRect(x, (h - tall) / 2, wide, tall, wide / 2);
+        else draw.rect(x, (h - tall) / 2, wide, tall);
+      }
       draw.fill();
     }
+    draw.globalAlpha = 1;
     // Fade the lines out towards their top and bottom.
     const fade = draw.createLinearGradient(0, 0, 0, h);
     [[0, 0], [0.35, 1], [0.65, 1], [1, 0]].forEach(([stop, alpha]) => fade.addColorStop(stop, `rgba(0,0,0,${alpha})`));
