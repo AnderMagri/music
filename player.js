@@ -160,7 +160,8 @@ function drawLyrics(roll) {
   const box = $('lyrics'), timed = lines.length > 0;
   // Five lines where the space under the cover is tall enough, three where it is not.
   const roomy = timed && box.clientHeight >= 220, around = roomy ? [-2, -1, 0, 1, 2] : [-1, 0, 1];
-  const shown = timed ? around.map((d) => lines[activeLine + d] || null) : plain;
+  const middle = Math.max(activeLine, 0), waiting = activeLine < 0;
+  const shown = timed ? around.map((d) => lines[middle + d] || null) : plain;
   // Where each line stood before the redraw, so the new ones can roll up from there.
   const still = !roll || !box.offsetParent || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const before = still ? [] : [...box.querySelectorAll('p:not(.leaving)')].map((p) => ({ p, top: p.offsetTop, height: p.offsetHeight, opacity: getComputedStyle(p).opacity }));
@@ -169,7 +170,7 @@ function drawLyrics(roll) {
   box.replaceChildren(...shown.map((l, n) => {
     const p = document.createElement('p'), span = document.createElement('span');
     span.textContent = l ? l.line : '';
-    if (timed) p.className = around[n] === 0 ? 'active' : Math.abs(around[n]) === 2 ? 'far' : '';
+    if (timed) p.className = around[n] === 0 ? (waiting ? 'active waiting' : 'active') : Math.abs(around[n]) === 2 ? 'far' : '';
     p.append(span);
     return p;
   }));
@@ -279,7 +280,7 @@ audio.ontimeupdate = () => {
   let i = -1;
   while (i + 1 < lines.length && lines[i + 1].time <= audio.currentTime + 0.15) i++;
   if (i === activeLine) return;
-  const next = i === activeLine + 1;
+  const next = i === activeLine + 1 && activeLine >= 0;
   activeLine = i;
   drawLyrics(next);
 };
