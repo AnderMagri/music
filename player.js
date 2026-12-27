@@ -3,7 +3,7 @@ const audio = new Audio();
 const cache = new Map();   // file name -> Promise of a temporary in-memory URL
 const COPIES = 7;            // how many times the row of albums repeats
 const blobs = new Map();   // that URL -> the decrypted data behind it
-let library, albumIndex = 0, queue = null, current = -1, lines = [], activeLine = -1, token = 0;
+let library, albumIndex = 0, queue = null, current = -1, lines = [], plain = [], activeLine = -1, token = 0;
 // A tiny silent clip, played on the first tap so phones allow playback after decrypting.
 const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
 let unlocked = false;
@@ -150,37 +150,42 @@ function showSong() {
   const parsed = parseLyrics(song.lyrics);
   activeLine = -1;
   lines = parsed.synced ? parsed.lines : [];
-  $('lyrics').replaceChildren(...parsed.lines.map((l) => {
-    const p = document.createElement('p');
-    p.textContent = l.line;
-    return p;
-  }));
-  $('lyrics').classList.toggle('synced', parsed.synced);
-  $('lyrics').scrollTop = 0;
-  $('openLyrics').style.visibility = parsed.lines.length ? '' : 'hidden';
+  plain = parsed.synced ? [] : parsed.lines;
+  drawLyrics();
 }
 
-// The player and the lyrics sheet are history entries, so a phone's Back button closes them.
+// Timed lyrics show three lines: the one before, the one being sung, the one after.
+// Lyrics without timing are a small list to scroll by hand.
+function drawLyrics() {
+  const box = $('lyrics'), timed = lines.length > 0;
+  const shown = timed ? [-1, 0, 1].map((d) => (activeLine + d >= 0 ? lines[activeLine + d] : null)) : plain;
+  box.classList.toggle('synced', timed);
+  box.replaceChildren(...shown.map((l, n) => {
+    const p = document.createElement('p'), span = document.createElement('span');
+    span.textContent = l ? l.line : '';
+    if (timed && n === 1) p.className = 'active';
+    p.append(span);
+    return p;
+  }));
+  box.scrollTop = 0;
+}
+
+// The player is a history entry, so a phone's Back button closes it.
 let depth = 0;
 function show(level) {
   depth = level;
   $('now').classList.toggle('open', level > 0);
   $('now').inert = level === 0;
-  $('sheet').classList.toggle('open', level > 1);
-  $('sheet').inert = level < 2;
   $('home').inert = $('mini').inert = level > 0;
-  if (level > 1) scrollLyrics('auto');
   if (level) Visual.run();
 }
 const openNow = () => { if (depth === 0) { history.pushState(1, ''); show(1); } };
-const openLyrics = () => { if (depth === 1) { history.pushState(2, ''); show(2); } };
-addEventListener('popstate', (e) => show(queue ? e.state || 0 : 0));
+addEventListener('popstate', (e) => show(queue && e.state ? 1 : 0));
 if (history.state) history.replaceState(null, '');
 $('miniOpen').onclick = openNow;
-$('closeNow').onclick = $('closeLyrics').onclick = () => history.back();
-$('openLyrics').onclick = openLyrics;
+$('closeNow').onclick = () => history.back();
 
-// Pull up to open the lyrics, pull down to close them (or the player).
+// Pull down on the cover to close the player.
 function pull(node, direction, action) {
   let from = null;
   node.addEventListener('touchstart', (e) => { from = e.touches[0].clientY; }, { passive: true });
@@ -189,14 +194,7 @@ function pull(node, direction, action) {
     from = null;
   });
 }
-pull($('openLyrics'), -1, openLyrics);
-pull($('sheetBar'), 1, () => history.back());
 pull($('now').querySelector('.art'), 1, () => history.back());
-
-function scrollLyrics(behavior = 'smooth') {
-  const p = $('lyrics').children[activeLine];
-  if (p) $('lyrics').scrollTo({ top: p.offsetTop - $('lyrics').clientHeight / 2, behavior });
-}
 
 async function play(n) {
   if (!unlocked) { unlocked = true; audio.src = SILENCE; audio.play().catch(() => {}); }
@@ -259,8 +257,7 @@ audio.ontimeupdate = () => {
   while (i + 1 < lines.length && lines[i + 1].time <= audio.currentTime + 0.15) i++;
   if (i === activeLine) return;
   activeLine = i;
-  [...$('lyrics').children].forEach((p, n) => p.classList.toggle('active', n === i));
-  scrollLyrics();
+  drawLyrics();
 };
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 document.addEventListener('dragstart', (e) => e.preventDefault());

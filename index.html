@@ -28,6 +28,7 @@
   <section id="now" class="screen" aria-label="Now playing" inert>
     <div class="art"><canvas id="eq" aria-hidden="true"></canvas><img id="cover" alt=""></div>
     <button id="closeNow" class="plain" aria-label="Close player" data-icon="close"></button>
+    <div id="lyrics" aria-label="Lyrics"></div>
     <div class="panel">
       <h2 id="songTitle"></h2>
       <p id="songAlbum"></p>
@@ -38,11 +39,6 @@
         <button id="play" class="round big" aria-label="Play or pause" data-icon="play"></button>
         <button id="next" class="plain" aria-label="Next" data-icon="next"></button>
       </div>
-      <button id="openLyrics" class="plain handle" data-icon="open">Lyrics</button>
-    </div>
-    <div id="sheet" inert>
-      <header id="sheetBar"><b>Lyrics</b><button id="closeLyrics" aria-label="Close lyrics" data-icon="x"></button></header>
-      <div id="lyrics"></div>
     </div>
   </section>
 </main>
