@@ -44,8 +44,9 @@ label{display:block}
 .screen.open{transform:none;visibility:visible}
 #now .art{--art:min(54vw,29dvh,230px);flex:1 1 0;min-height:0;position:relative;display:grid;place-items:end center;padding-top:env(safe-area-inset-top)}
 #eq{position:absolute;left:28px;top:calc(100% - var(--art)/2);width:calc(100% - 56px);height:min(calc(var(--art)*1.35),90%);transform:translateY(-50%);mix-blend-mode:plus-lighter;opacity:.5}
+#now .art::before{content:'';position:absolute;left:0;right:0;top:calc(100% - var(--art)/2);height:calc(var(--art)*3);transform:translateY(-50%);background:radial-gradient(closest-side,color-mix(in srgb,var(--tint,transparent) var(--wash,17%),transparent),color-mix(in srgb,var(--tint,transparent) 7%,transparent) 55%,transparent);pointer-events:none}
 #now .art #cover{position:relative;width:var(--art);height:auto;aspect-ratio:1;border-radius:18px;box-shadow:0 20px 50px #000b}
-#closeNow{position:absolute;top:calc(22px + env(safe-area-inset-top));left:24px;height:36px;padding:0 16px 0 12px;border-radius:99px;z-index:1;background:#161616cc!important;display:flex;align-items:center;gap:8px;font-size:14px}
+#closeNow{position:absolute;top:calc(22px + env(safe-area-inset-top));left:24px;height:36px;padding:0 16px 0 12px;border-radius:99px;z-index:1;display:flex;align-items:center;gap:8px;font-size:14px}
 #closeNow>.icon{margin:0;font-size:17px}
 /* Short screens: a smaller cover, so it stays clear of the label above it. */
 @media (max-height:640px){#now .art{--art:18dvh}}

@@ -65,6 +65,7 @@ const Visual = (() => {
       });
     }
     colors = found.map((rgb) => `rgb(${rgb.map(Math.round).join()})`);
+    $('now').style.setProperty('--tint', colors[2]);   // the faint wash behind the cover
   }
 
   function tick() {
@@ -107,6 +108,11 @@ const Visual = (() => {
     [[0, 0], [0.35, 1], [0.65, 1], [1, 0]].forEach(([stop, alpha]) => fade.addColorStop(stop, `rgba(0,0,0,${alpha})`));
     draw.globalCompositeOperation = 'destination-in';
     draw.fillStyle = fade;
+    draw.fillRect(0, 0, w, h);
+    // And towards the sides, so the bars melt into the background instead of stopping short.
+    const edges = draw.createLinearGradient(0, 0, w, 0);
+    [[0, 0], [side * 0.8, 1], [1 - side * 0.8, 1], [1, 0]].forEach(([stop, alpha]) => edges.addColorStop(stop, `rgba(0,0,0,${alpha})`));
+    draw.fillStyle = edges;
     draw.fillRect(0, 0, w, h);
     draw.globalCompositeOperation = 'source-over';
     if (moving && $('now').classList.contains('open')) run();
