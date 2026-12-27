@@ -144,6 +144,7 @@ function showSong() {
   $('songTitle').textContent = $('miniTitle').textContent = song.title;
   $('songAlbum').textContent = $('miniAlbum').textContent = queue.title;
   setImage($('cover'), queue);
+  setImage($('glow'), queue);
   setImage($('miniCover'), queue);
   $('mini').hidden = false;
   markSong();
