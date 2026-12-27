@@ -1,7 +1,8 @@
 'use strict';
 const audio = new Audio();
 const cache = new Map();   // file name -> Promise of a temporary in-memory URL
-let library, albumIndex = 0, queue = null, current = -1, lines = [], activeLine = -1, repeat = false, token = 0;
+const blobs = new Map();   // that URL -> the decrypted data behind it
+let library, albumIndex = 0, queue = null, current = -1, lines = [], activeLine = -1, token = 0;
 // A tiny silent clip, played on the first tap so phones allow playback after decrypting.
 const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
 let unlocked = false;
@@ -11,7 +12,11 @@ function load(file) {
     const p = fetch('data/media/' + file.file).then((r) => {
       if (!r.ok) throw new Error('not found');
       return r.arrayBuffer();
-    }).then((b) => openFile(b, file.key)).then((b) => URL.createObjectURL(new Blob([b], { type: file.type })));
+    }).then((b) => openFile(b, file.key)).then((b) => {
+      const blob = new Blob([b], { type: file.type }), url = URL.createObjectURL(blob);
+      blobs.set(url, blob);
+      return url;
+    });
     p.catch(() => cache.delete(file.file));
     cache.set(file.file, p);
   }
@@ -128,6 +133,7 @@ function show(level) {
   $('sheet').inert = level < 2;
   $('home').inert = $('mini').inert = level > 0;
   if (level > 1) scrollLyrics('auto');
+  if (level) Visual.run();
 }
 const openNow = () => { if (depth === 0) { history.pushState(1, ''); show(1); } };
 const openLyrics = () => { if (depth === 1) { history.pushState(2, ''); show(2); } };
@@ -168,6 +174,7 @@ async function play(n) {
     audio.src = url;
     $('status').textContent = '';
     setMediaSession(album, song);
+    Visual.analyse(blobs.get(url));
     await audio.play();
     const next = album.songs[n + 1];
     if (next) load(next.audio).catch(() => {});   // ready in advance, even with the screen off
@@ -196,15 +203,14 @@ $('play').onclick = $('miniPlay').onclick = () => {
 };
 $('prev').onclick = () => (audio.currentTime > 4 ? (audio.currentTime = 0) : step(-1));
 $('next').onclick = $('miniNext').onclick = () => step(1);
-$('repeat').onclick = () => $('repeat').classList.toggle('active', (repeat = !repeat));
 $('seek').oninput = () => { if (audio.duration) audio.currentTime = $('seek').value / 1000 * audio.duration; };
 
 const playIcon = (name) => ['play', 'miniPlay'].forEach((id) => $(id).replaceChildren(icon(name)));
-audio.onplay = () => playIcon('pause');
-audio.onpause = () => playIcon('play');
+audio.onplay = () => { playIcon('pause'); Visual.run(); };
+audio.onpause = () => { playIcon('play'); Visual.run(); };
+$('cover').onload = () => { Visual.paint($('cover')); Visual.run(); };
 audio.onended = () => {
   if (audio.src.startsWith('data:')) return;
-  if (repeat) return play(current);
   if (current < queue.songs.length - 1) play(current + 1);
 };
 audio.ontimeupdate = () => {

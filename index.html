@@ -26,7 +26,7 @@
   </div>
 
   <section id="now" class="screen" aria-label="Now playing" inert>
-    <div class="art"><img id="cover" alt=""></div>
+    <div class="art"><canvas id="eq" aria-hidden="true"></canvas><img id="cover" alt=""></div>
     <button id="closeNow" class="plain" aria-label="Close player" data-icon="close"></button>
     <div class="panel">
       <h2 id="songTitle"></h2>
@@ -34,11 +34,9 @@
       <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek">
       <div class="times"><span id="time">0:00</span><span id="status"></span><span id="total">0:00</span></div>
       <div class="controls">
-        <button id="repeat" class="plain" data-icon="repeat" aria-label="Repeat song"></button>
         <button id="prev" class="plain" aria-label="Previous" data-icon="prev"></button>
         <button id="play" class="round big" aria-label="Play or pause" data-icon="play"></button>
         <button id="next" class="plain" aria-label="Next" data-icon="next"></button>
-        <span></span>
       </div>
       <button id="openLyrics" class="plain handle" data-icon="open">Lyrics</button>
     </div>
@@ -51,5 +49,6 @@
 <script src="icons.js"></script>
 <script src="common.js"></script>
 <script src="player.js"></script>
+<script src="visual.js"></script>
 </body>
 </html>
