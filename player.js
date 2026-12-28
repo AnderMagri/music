@@ -244,12 +244,22 @@ async function play(n) {
 
 function setMediaSession(album, song) {
   if (!('mediaSession' in navigator)) return;
-  const meta = (art) => navigator.mediaSession.metadata = new MediaMetadata({ title: song.title, album: album.title, artist: library.title, artwork: art ? [{ src: art }] : [] });
+  const meta = (art) => navigator.mediaSession.metadata = new MediaMetadata({ title: song.title, album: album.title, artist: library.title, artwork: art ? [{ src: art, sizes: '512x512' }] : [] });
   meta();
   if (album.cover) load(album.cover).then(meta);
-  const actions = { play: () => audio.play(), pause: () => audio.pause(), previoustrack: () => step(-1), nexttrack: () => step(1) };
+  const actions = { play: () => audio.play(), pause: () => audio.pause(), previoustrack: () => step(-1), nexttrack: () => step(1), seekto: (e) => { audio.currentTime = e.seekTime; setPosition(); } };
   for (const [name, fn] of Object.entries(actions)) navigator.mediaSession.setActionHandler(name, fn);
 }
+
+// Keeps the progress bar on the lock screen and the car display in step.
+function setPosition() {
+  const { duration, currentTime, playbackRate } = audio;
+  if (!('mediaSession' in navigator) || !navigator.mediaSession.setPositionState || !isFinite(duration) || audio.src.startsWith('data:')) return;
+  navigator.mediaSession.setPositionState({ duration, playbackRate, position: Math.min(currentTime, duration) });
+}
+audio.addEventListener('durationchange', setPosition);
+audio.addEventListener('playing', setPosition);
+audio.addEventListener('seeked', setPosition);
 
 function step(d) {
   if (!queue) { queue = library.albums[albumIndex]; return play(0); }
