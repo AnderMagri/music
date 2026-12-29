@@ -19,6 +19,10 @@
 
 An albums-and-lyrics file (load it before adding the MP3s) fills in titles, lyrics, order and On/Off by file name.
 
+## Sharing one song
+
+Open the song and press **Share**. The link opens the player on that song; the friend taps play. The link stops working if the song or its album is Off.
+
 ## What is and is not protected
 
 * Anyone who has the link can listen. There is no password for listeners.

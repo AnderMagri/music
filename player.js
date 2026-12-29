@@ -63,7 +63,42 @@ function start() {
   }));
   showAlbum(0);
   centre($('flow').children[(copies - 1) / 2 * count]);
+  // The link needs every script on the page, and the song list can arrive before the last one has run.
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', openLinked, { once: true });
+  else openLinked();
 }
+
+// A shared link (…#song=ID) opens straight on that song. Albums and songs that are Off are not found.
+function openLinked() {
+  const id = new URLSearchParams(location.hash.slice(1)).get('song');
+  if (!id) return;
+  history.replaceState(history.state, '', location.pathname + location.search);
+  const a = library.albums.findIndex((album) => album.songs.some((s) => s.id === id));
+  if (a < 0) { $('albumCount').textContent = 'That song is not available right now'; return; }
+  const count = library.albums.length;
+  centre($('flow').children[(count > 1 ? (COPIES - 1) / 2 * count : 0) + a]);
+  queue = library.albums[a];
+  openNow();
+  // Browsers only allow sound after a tap, so the song is made ready and waits for Play.
+  play(queue.songs.findIndex((s) => s.id === id), false);
+}
+addEventListener('hashchange', () => { if (library) openLinked(); });
+
+let copied = 0;
+$('share').onclick = async () => {
+  if (!queue) return;
+  const song = queue.songs[current], url = `${location.origin}${location.pathname}#song=${song.id}`;
+  try {
+    if (navigator.share) return await navigator.share({ title: song.title, url });
+    await navigator.clipboard.writeText(url);
+    const label = $('share').querySelector('span');
+    label.textContent = 'Link copied';
+    clearTimeout(copied);
+    copied = setTimeout(() => { label.textContent = 'Share'; }, 2000);
+  } catch (err) {
+    if (err.name !== 'AbortError') prompt('Copy this link', url);
+  }
+};
 
 function centre(item) {
   const flow = $('flow');
@@ -220,8 +255,8 @@ function pull(node, direction, action) {
 }
 pull($('now').querySelector('.art'), 1, () => history.back());
 
-async function play(n) {
-  if (!unlocked) { unlocked = true; audio.src = SILENCE; audio.play().catch(() => {}); }
+async function play(n, autoplay = true) {
+  if (autoplay && !unlocked) { unlocked = true; audio.src = SILENCE; audio.play().catch(() => {}); }
   current = n;
   const mine = ++token, album = queue, song = album.songs[n];
   audio.pause();
@@ -231,10 +266,10 @@ async function play(n) {
     const url = await load(song.audio);
     if (mine !== token) return;
     audio.src = url;
-    $('status').textContent = '';
+    $('status').textContent = autoplay ? '' : 'Tap play to start';
     setMediaSession(album, song);
     Visual.analyse(blobs.get(url));
-    await audio.play();
+    if (autoplay) await audio.play();
     const next = album.songs[n + 1];
     if (next) load(next.audio).catch(() => {});   // ready in advance, even with the screen off
   } catch (err) {
@@ -275,7 +310,7 @@ $('next').onclick = $('miniNext').onclick = () => step(1);
 $('seek').oninput = () => { if (audio.duration) audio.currentTime = $('seek').value / 1000 * audio.duration; };
 
 const playIcon = (name) => ['play', 'miniPlay'].forEach((id) => $(id).replaceChildren(icon(name)));
-audio.onplay = () => { playIcon('pause'); Visual.run(); };
+audio.onplay = () => { if (!audio.src.startsWith('data:')) $('status').textContent = ''; playIcon('pause'); Visual.run(); };
 audio.onpause = () => { playIcon('play'); Visual.run(); };
 $('cover').onload = () => { Visual.paint($('cover')); Visual.run(); };
 audio.onended = () => {
