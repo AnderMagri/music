@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#161616">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob:; media-src blob: data:; connect-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob:; media-src 'self' blob: data:; connect-src 'self'">
 <title>My Music</title>
 <meta property="og:title" content="My Music">
 <meta property="og:image" content="https://andermagri.github.io/music/icons/icon-512.png">
@@ -35,7 +35,7 @@
   </div>
 
   <section id="now" class="screen" aria-label="Now playing" inert>
-    <div class="art"><canvas id="eq" aria-hidden="true"></canvas><img id="cover" alt=""></div>
+    <div class="art"><canvas id="eq" aria-hidden="true"></canvas><div id="flip"><div id="faces"><img id="cover" alt=""><video id="egg" muted loop playsinline preload="none"></video></div></div></div>
     <button id="closeNow" class="plain" data-icon="close"><span>Choose album</span></button>
     <button id="share" class="plain" data-icon="share"><span>Share</span></button>
     <div id="lyrics" aria-label="Lyrics"></div>

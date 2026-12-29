@@ -174,8 +174,25 @@ function markSong() {
   [...$('songs').children].forEach((li, n) => li.classList.toggle('active', here && n === current));
 }
 
+// Hidden extras: tapping the cover of one of these songs turns it over to show a little film.
+const EGGS = { '5b1db8011663452a1e9d3c36': 'eggs/two-left-paws.mp4' };   // Two Left Paws
+function setEgg(song) {
+  const film = $('egg'), src = EGGS[song.id] || '';
+  if ((film.getAttribute('src') || '') === src) return;
+  $('flip').classList.remove('flipped');
+  film.pause();
+  if (src) film.src = src; else film.removeAttribute('src');
+  film.preload = src ? 'auto' : 'none';
+}
+$('flip').onclick = () => {
+  const film = $('egg');
+  if (!film.getAttribute('src')) return;
+  if ($('flip').classList.toggle('flipped')) film.play().catch(() => {}); else film.pause();
+};
+
 function showSong() {
   const song = queue.songs[current];
+  setEgg(song);
   $('songTitle').textContent = $('miniTitle').textContent = song.title;
   $('songAlbum').textContent = $('miniAlbum').textContent = queue.title;
   setImage($('cover'), queue);
@@ -237,6 +254,7 @@ function show(level) {
   $('now').inert = level === 0;
   $('home').inert = $('mini').inert = level > 0;
   if (level) Visual.run();
+  else { $('flip').classList.remove('flipped'); $('egg').pause(); }
 }
 const openNow = () => { if (depth === 0) { history.pushState(1, ''); show(1); } };
 addEventListener('popstate', (e) => show(queue && e.state ? 1 : 0));
