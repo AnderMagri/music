@@ -175,7 +175,10 @@ function markSong() {
 }
 
 // Hidden extras: tapping the cover of one of these songs turns it over to show a little film.
-const EGGS = { '5b1db8011663452a1e9d3c36': 'eggs/two-left-paws.mp4' };   // Two Left Paws
+const EGGS = {
+  '5b1db8011663452a1e9d3c36': 'eggs/two-left-paws.mp4',        // Two Left Paws
+  '5ce6ee195c33bf73eff5f70d': 'eggs/under-the-full-moon.mp4',  // Under the Full Moon
+};
 function setEgg(song) {
   const film = $('egg'), src = EGGS[song.id] || '';
   if ((film.getAttribute('src') || '') === src) return;
