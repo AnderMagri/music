@@ -87,7 +87,7 @@ addEventListener('hashchange', () => { if (library) openLinked(); });
 let copied = 0;
 $('share').onclick = async () => {
   if (!queue) return;
-  const song = queue.songs[current], url = `${location.origin}${location.pathname}#song=${song.id}`;
+  const song = queue.songs[current], url = new URL(`s/${song.id}.html`, location.href.split('#')[0]).href;
   try {
     if (navigator.share) return await navigator.share({ title: song.title, url });
     await navigator.clipboard.writeText(url);

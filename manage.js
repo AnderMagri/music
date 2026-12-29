@@ -183,6 +183,33 @@ $('addAlbum').onclick = () => {
   change(); render();
 };
 
+// Writes a preview page for every shared song and a readable copy of each shared album cover,
+// and takes away those of songs and albums that are no longer shared.
+async function addSharePages(visible, baseTree, tree, say) {
+  const published = new Set((await api(`/git/trees/${baseTree}?recursive=1`)).tree.map((f) => f.path));
+  const wanted = new Set(), site = new URL('./', location.href).href;
+  for (const album of visible.albums) {
+    for (const song of album.songs) {
+      const path = `s/${song.id}.html`;
+      wanted.add(path);
+      tree.push({ path, mode: '100644', type: 'blob', content: sharePage(song, album, site) });
+    }
+    if (!album.cover) continue;
+    const path = coverPath(album);
+    wanted.add(path);
+    if (published.has(path)) continue;
+    say(`Preparing the cover of ${album.title}…`);
+    const bytes = pending.get(album.cover.file)
+      || new Uint8Array(await (await api(`/contents/data/media/${album.cover.file}?ref=${gh.branch}`, {}, true)).arrayBuffer());
+    const image = await openFile(bytes.slice().buffer, album.cover.key);
+    const blob = await api('/git/blobs', { method: 'POST', body: JSON.stringify({ content: b64(image), encoding: 'base64' }) });
+    tree.push({ path, mode: '100644', type: 'blob', sha: blob.sha });
+  }
+  for (const path of published) {
+    if (/^(s|covers)\//.test(path) && !wanted.has(path)) tree.push({ path, mode: '100644', type: 'blob', sha: null });
+  }
+}
+
 $('publish').onclick = async () => {
   const say = (t) => { $('msg').textContent = t; };
   $('publish').disabled = true;
@@ -207,6 +234,7 @@ $('publish').onclick = async () => {
       const blob = await api('/git/blobs', { method: 'POST', body: JSON.stringify({ content: b64(bytes), encoding: 'base64' }) });
       tree.push({ path: 'data/media/' + name, mode: '100644', type: 'blob', sha: blob.sha });
     }
+    await addSharePages(visible, baseTree, tree, say);
     for (const name of removed) tree.push({ path: 'data/media/' + name, mode: '100644', type: 'blob', sha: null });
     say('Saving…');
     const newTree = await api('/git/trees', { method: 'POST', body: JSON.stringify({ base_tree: baseTree, tree }) });

@@ -21,11 +21,13 @@ An albums-and-lyrics file (load it before adding the MP3s) fills in titles, lyri
 
 ## Sharing one song
 
-Open the song and press **Share**. The link opens the player on that song; the friend taps play. The link stops working if the song or its album is Off.
+Open the song and press **Share**. The link previews with the song name and album cover, and opens the player on that song; the friend taps play.
+The preview pages and covers are made when you press **Publish changes**. The link stops working if the song or its album is Off.
 
 ## What is and is not protected
 
 * Anyone who has the link can listen. There is no password for listeners.
+* Names and album covers of shared songs are readable by anyone, so link previews can show them.
 * There is no download button and no plain MP3 in the repository, but the keys that unlock the shared songs are public.
   Someone with technical skill can download them.
 * Albums and songs that are **Off** are not shared, and their keys stay behind your owner password.

@@ -54,3 +54,30 @@ function parseLyrics(text) {
   return timed.length ? { synced: true, lines: timed } : { synced: false, lines: plain.map((line) => ({ line })) };
 }
 const clock = (s) => isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00';
+
+// Each shared song has a small page of its own, so chat apps can preview its title and album cover.
+const coverPath = (album) => album.cover ? `covers/${album.cover.file.replace('.bin', '.jpg')}` : 'icons/icon-512.png';
+const escapeHTML = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+function sharePage(song, album, site) {
+  const title = escapeHTML(song.title), from = escapeHTML(album.title), image = escapeHTML(site + coverPath(album));
+  const to = `../#song=${encodeURIComponent(song.id)}`;
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>${title}</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="${from}">
+<meta property="og:image" content="${image}">
+<meta property="og:url" content="${escapeHTML(site)}s/${song.id}.html">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="${image}">
+<script>location.replace(${JSON.stringify(to)})</script>
+</head>
+<body><a href="${to}">Play ${title}</a></body>
+</html>
+`;
+}
