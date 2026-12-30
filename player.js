@@ -174,23 +174,30 @@ function markSong() {
   [...$('songs').children].forEach((li, n) => li.classList.toggle('active', here && n === current));
 }
 
-// Hidden extras: tapping the cover of one of these songs turns it over to show a little film.
+// Hidden extras: tapping the cover of one of these songs turns it over to show a little film or a picture.
 const EGGS = {
   '5b1db8011663452a1e9d3c36': 'eggs/two-left-paws.mp4',        // Two Left Paws
   '5ce6ee195c33bf73eff5f70d': 'eggs/under-the-full-moon.mp4',  // Under the Full Moon
+  'e0a33b3a40c484e731fb035a': 'eggs/little-song.jpg',          // A Little Song from You-Know-Who
 };
 function setEgg(song) {
-  const film = $('egg'), src = EGGS[song.id] || '';
-  if ((film.getAttribute('src') || '') === src) return;
+  const film = $('egg'), picture = $('eggPic'), src = EGGS[song.id] || '', still = src.endsWith('.jpg');
+  if (($('flip').dataset.egg || '') === src) return;
+  $('flip').dataset.egg = src;
   $('flip').classList.remove('flipped');
   film.pause();
-  if (src) film.src = src; else film.removeAttribute('src');
-  film.preload = src ? 'auto' : 'none';
+  film.hidden = still;
+  picture.hidden = !still;
+  if (still) picture.src = src; else picture.removeAttribute('src');
+  if (src && !still) film.src = src; else film.removeAttribute('src');
+  film.preload = src && !still ? 'auto' : 'none';
 }
 $('flip').onclick = () => {
   const film = $('egg');
+  if (!$('flip').dataset.egg) return;
+  const turned = $('flip').classList.toggle('flipped');
   if (!film.getAttribute('src')) return;
-  if ($('flip').classList.toggle('flipped')) film.play().catch(() => {}); else film.pause();
+  if (turned) film.play().catch(() => {}); else film.pause();
 };
 
 function showSong() {
