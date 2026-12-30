@@ -24,6 +24,10 @@ An albums-and-lyrics file (load it before adding the MP3s) fills in titles, lyri
 Open the song and press **Share**. The link previews with the song name and album cover, and opens the player on that song; the friend taps play.
 The preview pages and covers are made when you press **Publish changes**. The link stops working if the song or its album is Off.
 
+## Hidden songs
+
+Press **Show hidden songs** under the song list and type the owner password. The songs that are Off appear for ten minutes.
+
 ## What is and is not protected
 
 * Anyone who has the link can listen. There is no password for listeners.
