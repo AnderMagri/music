@@ -317,6 +317,15 @@ audio.addEventListener('durationchange', setPosition);
 audio.addEventListener('playing', setPosition);
 audio.addEventListener('seeked', setPosition);
 
+// Each song that starts to sound is counted once in the visitor statistics (not again after a pause).
+let counted = 0;
+audio.addEventListener('playing', () => {
+  if (audio.src.startsWith('data:') || counted === token || !window.goatcounter?.count) return;
+  counted = token;
+  const name = `${queue.title} / ${queue.songs[current].title}`;
+  window.goatcounter.count({ path: `play: ${name}`, title: name, event: true });
+});
+
 function step(d) {
   if (!queue) { queue = library.albums[albumIndex]; return play(0); }
   play((current + d + queue.songs.length) % queue.songs.length);
