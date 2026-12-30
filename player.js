@@ -151,6 +151,7 @@ function showAlbum(i) {
   const album = library.albums[i];
   $('albumTitle').textContent = album.title;
   $('albumCount').textContent = album.songs.length === 1 ? '1 song' : `${album.songs.length} songs`;
+  $('albumAbout').textContent = album.about || '';
   $('songs').replaceChildren(...album.songs.map((song, n) => {
     const li = document.createElement('li'), b = document.createElement('button');
     const img = document.createElement('img'), name = document.createElement('span');
