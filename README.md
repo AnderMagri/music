@@ -26,7 +26,7 @@ The preview pages and covers are made when you press **Publish changes**. The li
 
 ## Hidden songs
 
-Press **Show hidden songs** under the song list and type the owner password. The songs that are Off appear for ten minutes.
+The owner has a private link, `control.html#…`, that is not stored in this repository. It shows or hides any song and can play the hidden ones for ten minutes. Anyone who has that link can hear the hidden songs, so keep it to yourself. Saving a change also needs a GitHub token, pasted once on each device.
 
 ## What is and is not protected
 

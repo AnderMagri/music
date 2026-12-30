@@ -79,9 +79,10 @@ function openWhenReady() {
 
 // A shared link (…#song=ID) opens straight on that song. Albums and songs that are Off are not found.
 function openLinked() {
-  const id = new URLSearchParams(location.hash.slice(1)).get('song');
-  if (!id) return;
+  const link = new URLSearchParams(location.hash.slice(1)), id = link.get('song'), key = link.get('owner');
+  if (!id && !key) return;
   history.replaceState(history.state, '', location.pathname + location.search);
+  if (key) return openHidden(key);
   const a = library.albums.findIndex((album) => album.songs.some((s) => s.id === id));
   if (a < 0) { $('albumCount').textContent = 'That song is not available right now'; return; }
   const count = library.albums.length;
@@ -365,11 +366,9 @@ document.addEventListener('contextmenu', (e) => e.preventDefault());
 document.addEventListener('dragstart', (e) => e.preventDefault());
 
 
-// Hidden songs: the owner's password opens the full list for ten minutes, then they are put away again.
+// Hidden songs: the owner's private link (…#owner=KEY) opens the full list for ten minutes, then they are put away again.
 const OPEN_FOR = 10 * 60 * 1000;
 let publicAlbums = null, closeAt = 0, closing = 0;
-fetch('data/owner.json', { method: 'HEAD', cache: 'no-store' }).then((r) => { $('unlock').hidden = !r.ok; }).catch(() => {});
-
 // Swaps the list of albums, staying on the same album and keeping the song that is playing if it is still there.
 function swapAlbums(albums) {
   const shown = library.albums[albumIndex]?.id, playing = queue && queue.songs[current];
@@ -391,7 +390,7 @@ function hideAgain() {
   clearTimeout(closing);
   swapAlbums(publicAlbums);
   publicAlbums = null;
-  $('unlock').textContent = 'Show hidden songs';
+  $('unlock').hidden = true;
 }
 
 function reveal(full) {
@@ -406,25 +405,18 @@ function reveal(full) {
   swapAlbums(albums);
   closeAt = Date.now() + OPEN_FOR;
   closing = setTimeout(hideAgain, OPEN_FOR);
-  $('unlock').textContent = 'Hide hidden songs';
+  $('unlock').hidden = false;
 }
 // A phone can pause timers while the screen is off, so the time is checked again on return.
 document.addEventListener('visibilitychange', () => { if (!document.hidden && publicAlbums && Date.now() >= closeAt) hideAgain(); });
 
-$('unlock').onclick = () => {
-  if (publicAlbums) return hideAgain();
-  $('pass').value = $('unlockMsg').textContent = '';
-  $('unlockBox').showModal();
-};
-$('unlockCancel').onclick = () => $('unlockBox').close();
-$('unlockForm').onsubmit = async (e) => {
-  e.preventDefault();
-  $('unlockMsg').textContent = 'Opening…';
+$('unlock').onclick = hideAgain;
+
+async function openHidden(key) {
   try {
     const res = await fetch('data/owner.json?t=' + Date.now(), { cache: 'no-store' });
-    const full = await openJSON(await res.text(), $('pass').value);
-    if (!$('unlockBox').open) return;
-    $('unlockBox').close();
+    const full = await openJSON(await res.text(), key);
+    hideAgain();
     reveal(full);
-  } catch { $('unlockMsg').textContent = 'That password did not work.'; }
-};
+  } catch { $('albumCount').textContent = 'That private link did not work'; }
+}

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#161616">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob:; connect-src 'self' https://api.github.com">
+<title>Minhas músicas: controle</title>
+<link rel="stylesheet" href="style.css?v=4">
+</head>
+<body>
+<main class="control">
+  <a id="listen" class="big" hidden>Ouvir as ocultas por 10 minutos</a>
+  <h1>Mostrar ou ocultar</h1>
+  <p id="intro">Carregando…</p>
+  <div id="list" class="control"></div>
+  <form id="save" hidden>
+    <div id="tokenBox" hidden>
+      <p>Só na primeira vez neste aparelho: cole o token do GitHub. <a class="help" target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new?name=Minhas+musicas&contents=write">Criar o token</a> (em "Repository access" escolha só o repositório <b>music</b>).</p>
+      <input name="username" autocomplete="username" value="github-token" hidden>
+      <label>Token <input id="token" type="password" autocomplete="current-password" autocapitalize="off"></label>
+    </div>
+    <p id="msg" class="msg" role="status"></p>
+    <button id="go" class="primary big">Salvar no site</button>
+  </form>
+</main>
+<script src="common.js?v=4"></script>
+<script src="control.js?v=4"></script>
+</body>
+</html>
